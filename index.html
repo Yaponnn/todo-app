@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EXAMORA</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; width: 100%; min-height: 100vh; background: #071322; color: #eef5fc; font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; line-height: 1.6; }
+.wrap { width: 94%; max-width: 1400px; margin: 0 auto; padding: 28px 40px 48px; }
+.nav { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding: 6px 0 28px; margin-bottom: 12px; background: transparent; border: 0; }
+.nav b { font-size: 14px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #56b2ff; }
+.nav a { color: #dce8f5; text-decoration: none; font-size: 14px; margin-left: 22px; }
+.nav a:hover { color: #56b2ff; }
+h1 { font-size: clamp(34px, 4.2vw, 50px); font-weight: 700; line-height: 1.18; letter-spacing: -0.02em; margin: 12px 0 14px; color: #f4f8fd; }
+h2 { font-size: 20px; font-weight: 700; margin: 0 0 18px; color: #f4f8fd; }
+h3 { font-size: 14px; font-weight: 600; color: #96aec9; margin: 0 0 8px; }
+p { line-height: 1.65; margin: 0 0 14px; }
+a { color: inherit; }
+.muted { color: #93abc7; font-size: 14px; line-height: 1.6; }
+.card { width: 100%; background: #0c1d33; border: 1px solid #1c3452; border-radius: 14px; padding: 20px 22px; margin-bottom: 20px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 22px 0 24px; }
+.grid .card { margin-bottom: 0; }
+.metric { font-size: 32px; font-weight: 700; line-height: 1.2; color: #f4f8fd; margin: 6px 0 8px; }
+button, .btn { display: inline-block; background: #2589e8; color: #ffffff; border: 0; border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
+button:hover, .btn:hover { background: #1d76cc; }
+select, input, textarea { background: #081526; color: #e9f1fa; border: 1px solid #243e5e; border-radius: 8px; padding: 10px 12px; font-size: 14px; max-width: 100%; }
+select:focus, input:focus, textarea:focus { outline: none; border-color: #3b9eff; }
+table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+td, th { text-align: left; padding: 12px 14px; border-bottom: 1px solid #182d48; font-size: 14px; }
+th { color: #9cb3ce; font-weight: 600; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.bar { height: 7px; background: #192f4b; border-radius: 999px; overflow: hidden; }
+.bar i { display: block; height: 7px; background: #3b9eff; border-radius: 999px; }
+label { display: block; margin: 12px 0; font-size: 14px; }
+.flash { background: #241f11; border: 1px solid #594a1e; color: #e6d39a; padding: 14px 18px; border-radius: 10px; font-size: 14px; line-height: 1.55; margin: 18px 0 22px; }
+@media(max-width: 900px) { .wrap { width: 96%; padding: 20px 24px 40px; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media(max-width: 600px) { .wrap { width: 100%; padding: 16px 16px 36px; } .grid { grid-template-columns: 1fr; gap: 14px; } .card { padding: 16px; border-radius: 12px; } .nav { padding: 4px 0 20px; } .nav a { margin-left: 12px; } table { font-size: 13px; } td, th { padding: 10px 8px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="nav">
+    <b>◈ <span style="color:#8b7cff">EXAMORA</span></b>
+    <div>
+        <a href="/solve">📷 <span data-t="solve_nav"></span></a><a href="/source">🔎 <span data-t="src_nav"></span></a><a href="/login" data-t="nav_login"></a><a href="/register" data-t="nav_register"></a><span style="margin-left:22px" id="langs"></span>
+    </div>
+</div>
+
+<h1><span data-t="title_pre"></span><span style="color:#65b9ff" data-t="title_hl"></span><span data-t="title_post"></span></h1>
+<p class="muted" data-t="desc"></p>
+
+<div data-t="demo_warn"></div>
+
+<div class="card"><h2 data-t="guest_title"></h2><p class="muted" data-t="guest_desc"></p><a class="btn" href="/register" data-t="nav_register"></a> <a class="btn" href="/login" style="background:#1c3452" data-t="nav_login"></a></div>
+
+<div class="grid">
+  <div class="card"><div class="muted" data-t="records"></div><div class="metric" id="total">0</div></div>
+  <div class="card"><div class="muted" data-t="subjects"></div><div class="metric">3</div><span id="subjList"></span></div>
+  <div class="card"><div class="muted" data-t="years"></div><div class="metric">2015–2026</div><span data-t="only_entered"></span></div>
+</div>
+
+<div class="card">
+  <h2 data-t="stats_title"></h2>
+  <form class="row" id="flt" onsubmit="return false">
+    <select id="fSub"></select>
+    <select id="fExam"></select>
+    <button type="button" id="goBtn" data-t="analyze"></button>
+  </form>
+  <div id="statsBox"></div>
+  <p class="muted" data-t="priority_note"></p>
+</div>
+
+<div class="grid">
+  <div class="card"><h2>📘 <span data-t="textbook_title"></span></h2><p class="muted" data-t="textbook_desc"></p><a class="btn" href="/textbook" data-t="btn_open"></a></div>
+  <div class="card"><h2>🧮 <span data-t="formula_bank"></span></h2><p class="muted" data-t="formula_desc"></p><a class="btn" href="/textbook#formulas" data-t="btn_view"></a></div>
+  <div class="card"><h2>✍️ <span data-t="test_gen"></span></h2><p class="muted" data-t="test_gen_desc"></p><a class="btn" href="/quiz" data-t="btn_start"></a></div>
+</div>
+
+<div class="card"><h2>📷 <span data-t="solve_title"></span></h2><p class="muted" data-t="solve_desc"></p><a class="btn" href="/solve" data-t="btn_open"></a></div>
+<div class="card"><h2>🔎 <span data-t="src_title"></span></h2><p class="muted" data-t="src_desc"></p><a class="btn" href="/source" data-t="btn_open"></a></div>
+
+<div class="card">
+  <h2 data-t="upload_title"></h2>
+  <div class="grid">
+    <form action="/upload" method="post" enctype="multipart/form-data">
+      <h3 data-t="upload_pdf"></h3><input type="hidden" name="kind" value="pdf"><input type="file" name="file" accept=".pdf" required>
+      <p><button data-t="upload_pdf_btn"></button></p>
+    </form>
+    <form action="/upload" method="post" enctype="multipart/form-data">
+      <h3 data-t="upload_csv"></h3><input type="hidden" name="kind" value="csv"><input type="file" name="file" accept=".csv" required>
+      <p><button data-t="upload_csv_btn"></button></p><small class="muted" data-t="csv_cols"></small>
+    </form>
+  </div>
+</div>
+
+<p class="muted" data-t="footer"></p>
+</div>
+
+<script>
+var LANGS = ["AZ", "RU", "EN"], FLAGS = {AZ: "🇦🇿", RU: "🇷🇺", EN: "🇬🇧"};
+var I18N = {
+ title_pre: ["Gələcəyin uğuru ", "Успех будущего ", "Future success "],
+ title_hl: ["bugünkü hazırlığından", "начинается с сегодняшней подготовки", "starts with today's preparation"],
+ title_post: [" başlayır.", ".", "."],
+ desc: ["Dərsliklərini analiz et, imtahan məlumatlarını araşdır, düsturları təkrarla və özünü sına.", "Анализируй учебники, изучай данные экзаменов, повторяй формулы и проверяй себя.", "Analyze your textbooks, explore exam data, review formulas and test yourself."],
+ demo_warn: ["DEMO MƏLUMATI: aşağıdakı statistika yalnız prototip nümunəsidir, real DİM arxivi deyil. Öz təsdiqlənmiş CSV məlumatını yüklə. Tarixi tezlik gələcək imtahana zəmanət vermir.", "ДЕМО-ДАННЫЕ: статистика ниже — лишь пример прототипа, а не реальный архив ДИМ. Загрузи свои проверенные данные в CSV. Историческая частота не гарантирует содержание будущего экзамена.", "DEMO DATA: the statistics below are only a prototype sample, not the real DIM archive. Upload your own verified CSV data. Historical frequency does not guarantee what the next exam will contain."],
+ nav_login: ["Daxil ol", "Войти", "Log in"],
+ nav_register: ["Qeydiyyat", "Регистрация", "Sign up"],
+ solve_nav: ["Sual həlli", "Решение задач", "Solve questions"],
+ src_nav: ["Sualın imtahan izi", "След вопроса в экзаменах", "Question exam trail"],
+ guest_title: ["Nəticələrini saxla", "Сохраняй результаты", "Save your results"],
+ guest_desc: ["Qeydiyyatdan keç, öz səhifəni aç və imtahan nəticələrini orada izlə.", "Зарегистрируйся, открой личный кабинет и следи за результатами экзаменов.", "Sign up, get your own page and track your exam results there."],
+ records: ["Filtrə uyğun qeyd", "Записи по фильтру", "Matching records"],
+ subjects: ["Fənlər", "Предметы", "Subjects"],
+ years: ["İllər", "Годы", "Years"],
+ only_entered: ["Yalnız daxil edilmiş məlumatlar", "Только введённые данные", "Only entered data"],
+ stats_title: ["İmtahan statistikası", "Статистика экзаменов", "Exam statistics"],
+ all_subjects: ["Bütün fənlər", "Все предметы", "All subjects"],
+ all_exams: ["Bütün imtahanlar", "Все экзамены", "All exams"],
+ analyze: ["Analiz et", "Анализировать", "Analyze"],
+ th_topic: ["Mövzu", "Тема", "Topic"],
+ th_count: ["Qeyd", "Записи", "Records"],
+ th_share: ["Pay", "Доля", "Share"],
+ th_priority: ["Prioritet", "Приоритет", "Priority"],
+ no_data: ["Bu filtr üçün məlumat yoxdur.", "Нет данных для этого фильтра.", "No data for this filter."],
+ priority_note: ["Prioritet sadə tarixi tezlik göstəricisidir, imtahana düşmə ehtimalı deyil.", "Приоритет — простой показатель исторической частоты, а не вероятность попадания на экзамене.", "Priority is a simple historical frequency indicator, not the probability of appearing on the exam."],
+ prio_high: ["Yüksək", "Высокий", "High"],
+ prio_med: ["Orta", "Средний", "Medium"],
+ prio_low: ["Müşahidə et", "Наблюдать", "Monitor"],
+ textbook_title: ["Dərslik analizi", "Анализ учебника", "Textbook analysis"],
+ textbook_desc: ["PDF-dən mətn və vacib görünən hissələri çıxar.", "Извлеки текст и важные части из PDF.", "Extract text and key parts from a PDF."],
+ formula_bank: ["Formula bankı", "Банк формул", "Formula bank"],
+ formula_desc: ["Üç fənn üzrə qayda və düsturlar.", "Правила и формулы по трём предметам.", "Rules and formulas for three subjects."],
+ test_gen: ["Test generatoru", "Генератор тестов", "Test generator"],
+ test_gen_desc: ["Nümunə testləri həll et, cavab izahını gör.", "Решай примерные тесты и смотри объяснения.", "Solve sample tests and read the explanations."],
+ btn_open: ["Aç", "Открыть", "Open"],
+ btn_view: ["Bax", "Смотреть", "View"],
+ btn_start: ["Başla", "Начать", "Start"],
+ solve_title: ["Şəkildən sual həlli", "Решение вопросов по фото", "Solve questions from a photo"],
+ solve_desc: ["Sualı yaz və ya şəklini yüklə — EXAMORA hər suala cavab versin. Şəkil ixtiyaridir, PDF lazım deyil.", "Напиши вопрос или загрузи его фото — EXAMORA ответит на каждый вопрос. Фото необязательно, PDF не нужен.", "Type your question or upload a photo of it — EXAMORA will answer every question. The photo is optional, no PDF needed."],
+ src_title: ["Sualın imtahan izi", "След вопроса в экзаменах", "Question exam trail"],
+ src_desc: ["Sualı mətn, şəkil, PDF və ya TXT kimi göndər. EXAMORA AI sualı tanıyır və onun hansı imtahanlarda (9-cu sinif buraxılış, 11-ci sinif buraxılış, blok/qəbul) və hansı illərdə rast gəlindiyini göstərir. Formatlar ixtiyaridir, istədiyini seç.", "Отправь вопрос текстом, фото, PDF или TXT. ИИ EXAMORA распознает вопрос и покажет, на каких экзаменах (выпускной 9 класса, выпускной 11 класса, блок/вступительный) и в какие годы он встречался. Формат на твой выбор.", "Send a question as text, an image, a PDF or a TXT file. EXAMORA AI recognizes it and shows which exams (grade 9 graduation, grade 11 graduation, block/entrance) and which years it appeared in. Pick any format you like."],
+ upload_title: ["Məlumat yüklə", "Загрузить данные", "Upload data"],
+ upload_pdf: ["Dərslik PDF", "PDF учебника", "Textbook PDF"],
+ upload_pdf_btn: ["PDF analiz et", "Анализировать PDF", "Analyze PDF"],
+ upload_csv: ["DİM metadata CSV", "CSV с метаданными ДИМ", "DIM metadata CSV"],
+ upload_csv_btn: ["CSV idxal et", "Импортировать CSV", "Import CSV"],
+ csv_cols: ["Sütunlar: year,exam,subject,topic,question", "Столбцы: year,exam,subject,topic,question", "Columns: year,exam,subject,topic,question"],
+ footer: ["İlkin tədris prototipi · Rəsmi DİM məhsulu deyil.", "Учебный прототип · Не является официальным продуктом ДИМ.", "Early educational prototype · Not an official DIM product."]
+};
+var LABELS = {
+ "Riyaziyyat": ["Математика", "Mathematics"], "Azərbaycan dili": ["Азербайджанский язык", "Azerbaijani language"], "İngilis dili": ["Английский язык", "English language"],
+ "9-cu sinif buraxılış": ["Выпускной экзамен, 9 класс", "Grade 9 graduation exam"], "11-ci sinif buraxılış": ["Выпускной экзамен, 11 класс", "Grade 11 graduation exam"], "Qəbul imtahanı": ["Вступительный экзамен", "Entrance exam"],
+ "Faiz": ["Проценты", "Percentages"], "Tənliklər": ["Уравнения", "Equations"], "Həndəsə": ["Геометрия", "Geometry"], "Funksiyalar": ["Функции", "Functions"],
+ "Nitq hissələri": ["Части речи", "Parts of speech"], "Durğu işarələri": ["Знаки препинания", "Punctuation"],
+ "Grammar": ["Грамматика", "Grammar"], "Vocabulary": ["Лексика", "Vocabulary"]
+};
+var SUBJECTS = ["Riyaziyyat", "Azərbaycan dili", "İngilis dili"];
+var EXAMS = ["9-cu sinif buraxılış", "11-ci sinif buraxılış", "Qəbul imtahanı"];
+var DEMO = [
+ [2015,"9-cu sinif buraxılış","Riyaziyyat","Faiz"], [2016,"9-cu sinif buraxılış","Riyaziyyat","Tənliklər"],
+ [2017,"11-ci sinif buraxılış","Riyaziyyat","Həndəsə"], [2018,"Qəbul imtahanı","Riyaziyyat","Faiz"],
+ [2019,"9-cu sinif buraxılış","Azərbaycan dili","Nitq hissələri"], [2020,"11-ci sinif buraxılış","İngilis dili","Grammar"],
+ [2021,"Qəbul imtahanı","Riyaziyyat","Funksiyalar"], [2022,"9-cu sinif buraxılış","Riyaziyyat","Həndəsə"],
+ [2023,"11-ci sinif buraxılış","Azərbaycan dili","Durğu işarələri"], [2024,"Qəbul imtahanı","İngilis dili","Vocabulary"],
+ [2025,"9-cu sinif buraxılış","Riyaziyyat","Tənliklər"], [2026,"11-ci sinif buraxılış","Riyaziyyat","Faiz"]
+];
+
+var lang = "AZ";
+try { var q = new URLSearchParams(location.search).get("lang"); lang = (q || localStorage.getItem("lang") || "AZ").toUpperCase(); } catch (e) {}
+if (LANGS.indexOf(lang) < 0) lang = "AZ";
+
+function idx() { return LANGS.indexOf(lang); }
+function tr(k) { var r = I18N[k]; return r ? r[idx()] : k; }
+function lab(v) { var i = idx(); return (i && LABELS[v]) ? LABELS[v][i - 1] : v; }
+
+function renderStats() {
+  var sub = document.getElementById("fSub").value, exam = document.getElementById("fExam").value;
+  var data = DEMO.filter(function (r) { return (!sub || r[2] === sub) && (!exam || r[1] === exam); });
+  var c = {}; data.forEach(function (r) { c[r[3]] = (c[r[3]] || 0) + 1; });
+  var keys = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; });
+  var n = data.length;
+  document.getElementById("total").textContent = n;
+  var box = document.getElementById("statsBox");
+  if (!keys.length) { box.innerHTML = '<p class="muted">' + tr("no_data") + '</p>'; return; }
+  var h = '<table><tr><th>' + tr("th_topic") + '</th><th>' + tr("th_count") + '</th><th>' + tr("th_share") + '</th><th>' + tr("th_priority") + '</th></tr>';
+  keys.forEach(function (k) {
+    var v = c[k], pct = Math.round(100 * v / n);
+    var pr = v >= 3 ? tr("prio_high") : v === 2 ? tr("prio_med") : tr("prio_low");
+    h += '<tr><td>' + lab(k) + '</td><td>' + v + '</td><td><div class="bar"><i style="width:' + pct + '%"></i></div>' + pct + '%</td><td>' + pr + '</td></tr>';
+  });
+  box.innerHTML = h + '</table>';
+}
+
+function fillSelect(el, first, items) {
+  var cur = el.value;
+  el.innerHTML = '<option value="">' + first + '</option>' + items.map(function (s) { return '<option value="' + s + '">' + lab(s) + '</option>'; }).join("");
+  el.value = cur;
+}
+
+function render() {
+  document.documentElement.lang = lang.toLowerCase();
+  document.querySelectorAll("[data-t]").forEach(function (e) { e.textContent = tr(e.dataset.t); });
+  document.getElementById("subjList").textContent = SUBJECTS.map(lab).join(" · ");
+  fillSelect(document.getElementById("fSub"), tr("all_subjects"), SUBJECTS);
+  fillSelect(document.getElementById("fExam"), tr("all_exams"), EXAMS);
+  document.getElementById("langs").innerHTML = LANGS.map(function (c) {
+    return '<a href="?lang=' + c + '" data-l="' + c + '"' + (c === lang ? ' style="font-weight:bold;text-decoration:underline"' : '') + '>' + FLAGS[c] + ' ' + c + '</a> ';
+  }).join("");
+  document.querySelectorAll("#langs a").forEach(function (a) {
+    a.onclick = function (e) { e.preventDefault(); lang = a.dataset.l; try { localStorage.setItem("lang", lang); } catch (x) {} render(); };
+  });
+  renderStats();
+}
+document.getElementById("goBtn").onclick = renderStats;
+render();
+</script>
+</body>
+</html>
