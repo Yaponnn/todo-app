@@ -4,3 +4,4 @@ python-dotenv
 google-genai
 Markdown
 Pillow
+psycopg2-binary

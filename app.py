@@ -8,7 +8,7 @@ import os
 import csv
 import secrets
 import random
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import sqlite3
 import re
 from functools import wraps
@@ -405,48 +405,129 @@ def lab(v):
     return v
 
 
-# ---------- verilənlər bazası (SQLite) ----------
-# Vercel-də fayl sistemi yalnız oxunandır, yazmaq üçün yalnız /tmp açıqdır.
-# Diqqət: /tmp müvəqqətidir, serverless funksiya yenidən başlayanda baza silinə bilər.
+# ---------- verilənlər bazası ----------
+# DATABASE_URL varsa (Vercel + Neon Postgres) daimi Postgres istifadə olunur.
+# Yoxdursa lokalda SQLite (examora.db), Vercel-də isə müvəqqəti /tmp/examora.db.
+DATABASE_URL = _clean(os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or "")
+USE_PG = DATABASE_URL.startswith(("postgres://", "postgresql://"))
+if USE_PG:
+    try:
+        import psycopg2
+        import psycopg2.extras
+    except ImportError:
+        print("DB DIAQNOZ: DATABASE_URL var, amma psycopg2 yoxdur. requirements.txt-ə 'psycopg2-binary' əlavə et. SQLite-a keçilir.")
+        USE_PG = False
+DBIntegrityError = psycopg2.IntegrityError if USE_PG else sqlite3.IntegrityError
 DB_PATH = Path("/tmp/examora.db") if os.getenv("VERCEL") else BASE / "examora.db"
+print("DB:", "Postgres" if USE_PG else f"SQLite ({DB_PATH})")
+
+SCHEMA_SQLITE = """
+CREATE TABLE IF NOT EXISTS users(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    pw_hash TEXT NOT NULL,
+    created TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS results(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    kind TEXT NOT NULL,
+    subject TEXT NOT NULL DEFAULT '',
+    topic TEXT NOT NULL DEFAULT '',
+    score INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    created TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_results_user ON results(user_id);
+CREATE TABLE IF NOT EXISTS quiz_cache(
+    id TEXT PRIMARY KEY,
+    data TEXT NOT NULL,
+    created TEXT NOT NULL
+);
+"""
+SCHEMA_PG = SCHEMA_SQLITE.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+
+
+class _PGCursor:
+    def __init__(self, cur, lastrowid=None):
+        self._c = cur
+        self.lastrowid = lastrowid
+
+    def fetchone(self):
+        return self._c.fetchone()
+
+    def fetchall(self):
+        return self._c.fetchall()
+
+
+class _PGConn:
+    """sqlite3 kimi istifadə olunan nazik Postgres sarğısı: '?' -> '%s', lastrowid, sətirlər dict kimi."""
+
+    def __init__(self):
+        self.c = psycopg2.connect(DATABASE_URL, connect_timeout=10,
+                                  cursor_factory=psycopg2.extras.RealDictCursor)
+
+    def execute(self, sql, params=()):
+        sql = sql.replace("?", "%s")
+        ins_id = bool(re.match(r"\s*INSERT\s+INTO\s+(users|results)\b", sql, re.I))
+        if ins_id:
+            sql += " RETURNING id"
+        cur = self.c.cursor()
+        try:
+            cur.execute(sql, tuple(params))
+        except Exception:
+            self.c.rollback()  # xətadan sonra əməliyyat "aborted" qalmasın
+            raise
+        return _PGCursor(cur, cur.fetchone()["id"] if ins_id else None)
+
+    def commit(self):
+        self.c.commit()
+
+    def close(self):
+        try:
+            self.c.close()
+        except Exception:
+            pass
 
 
 def init_db():
-    with sqlite3.connect(DB_PATH) as c:
-        c.executescript("""
-        CREATE TABLE IF NOT EXISTS users(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            email TEXT NOT NULL UNIQUE,
-            pw_hash TEXT NOT NULL,
-            created TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS results(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL REFERENCES users(id),
-            kind TEXT NOT NULL,
-            subject TEXT NOT NULL DEFAULT '',
-            topic TEXT NOT NULL DEFAULT '',
-            score INTEGER NOT NULL,
-            total INTEGER NOT NULL,
-            created TEXT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS idx_results_user ON results(user_id);
-        CREATE TABLE IF NOT EXISTS quiz_cache(
-            id TEXT PRIMARY KEY,
-            data TEXT NOT NULL,
-            created TEXT NOT NULL
-        );
-        """)
+    if USE_PG:
+        c = _PGConn()
+        try:
+            c.execute(SCHEMA_PG)
+            c.commit()
+        finally:
+            c.close()
+    else:
+        with sqlite3.connect(DB_PATH) as c:
+            c.executescript(SCHEMA_SQLITE)
 
 
-init_db()
+_db_ready = False
+
+
+def ensure_db():
+    global _db_ready
+    if not _db_ready:
+        init_db()
+        _db_ready = True
+
+
+try:
+    ensure_db()
+except Exception as _e:  # import zamanı çökməsin, xəta ilk sorğuda göstəriləcək
+    print("DB INIT ERROR:", repr(_e))
 
 
 def db():
     if "db" not in g:
-        g.db = sqlite3.connect(DB_PATH)
-        g.db.row_factory = sqlite3.Row
+        ensure_db()
+        if USE_PG:
+            g.db = _PGConn()
+        else:
+            g.db = sqlite3.connect(DB_PATH)
+            g.db.row_factory = sqlite3.Row
     return g.db
 
 
@@ -485,9 +566,12 @@ def store_quiz(questions, meta):
     """Sualları sessiya cookie-sinə yox, bazaya yazır (cookie 4 KB limitini aşmasın)."""
     qid = secrets.token_hex(12)
     d = db()
-    d.execute("DELETE FROM quiz_cache WHERE created < datetime('now','-1 day')")
-    d.execute("INSERT INTO quiz_cache(id,data,created) VALUES(?,?,datetime('now'))",
-              (qid, json.dumps({"questions": questions, "meta": meta}, ensure_ascii=False)))
+    _utc = datetime.now(timezone.utc)
+    d.execute("DELETE FROM quiz_cache WHERE created < ?",
+              ((_utc - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S"),))
+    d.execute("INSERT INTO quiz_cache(id,data,created) VALUES(?,?,?)",
+              (qid, json.dumps({"questions": questions, "meta": meta}, ensure_ascii=False),
+               _utc.strftime("%Y-%m-%d %H:%M:%S")))
     d.commit()
     session["ai_qid"] = qid
 
@@ -1661,7 +1745,7 @@ def register():
                 "INSERT INTO users(name,email,pw_hash,created) VALUES(?,?,?,?)",
                 (name[:60], email, generate_password_hash(password), now()))
             db().commit()
-        except sqlite3.IntegrityError:
+        except DBIntegrityError:
             flash(tr("a_exists"))
             return render_template_string(AUTH_PAGE, mode="register", title=tr("register_title"), form=request.form, next=nxt)
         lang = session.get("lang")
