@@ -316,6 +316,11 @@ I18N = {
  "f_solve_nofile": ("Sualı yaz və ya şəkil əlavə et.", "Напиши вопрос или добавь фото.", "Type a question or add an image."),
  "f_solve_toomany": ("Ən çox {n} fayl yükləmək olar.", "Можно загрузить не более {n} файлов.", "You can upload at most {n} files."),
  "f_solve_big": ("Fayl çox böyükdür (ən çox 10 MB).", "Файл слишком большой (максимум 10 МБ).", "The file is too large (10 MB max)."),
+ "cloud_up": ("Fayl yüklənir…", "Файл загружается…", "Uploading file…"),
+ "f_cloud_fail": ("Fayl yüklənə bilmədi. Yenidən yoxla.", "Не удалось загрузить файл. Попробуй ещё раз.", "The file could not be uploaded. Try again."),
+ "f_total_big": ("Fayllar çox böyükdür: cəmi ən çox {mb} MB ola bilər. Şəkillər avtomatik sıxılır, PDF isə əvvəlcə sıxılmalı və ya hissələrə bölünməlidir.",
+                "Файлы слишком большие: всего не более {mb} МБ. Фото сжимаются автоматически, а PDF нужно сжать или разделить на части.",
+                "The files are too large: {mb} MB max in total. Images are compressed automatically; PDFs must be compressed or split first."),
  "f_solve_type": ("Dəstəklənməyən fayl formatı. PNG, JPG, WEBP, HEIC, GIF, BMP, TIFF və ya PDF yüklə.",
                   "Неподдерживаемый формат. Загрузи PNG, JPG, WEBP, HEIC, GIF, BMP, TIFF или PDF.",
                   "Unsupported file format. Upload PNG, JPG, WEBP, HEIC, GIF, BMP, TIFF or PDF."),
@@ -898,7 +903,7 @@ HOME = """<!doctype html>
 <div class=grid><div class=card><h2>📘 {{ t('textbook_title') }}</h2><p class=muted>{{ t('textbook_desc') }}</p><a class=btn href=/textbook>{{ t('btn_open') }}</a></div><div class=card><h2>🧮 {{ t('formula_bank') }}</h2><p class=muted>{{ t('formula_desc') }}</p><a class=btn href="/textbook#formulas">{{ t('btn_view') }}</a></div><div class=card><h2>✍️ {{ t('test_gen') }}</h2><p class=muted>{{ t('test_gen_desc') }}</p><a class=btn href=/quiz>{{ t('btn_start') }}</a></div></div>
 <div class=card><h2>📷 {{ t('solve_title') }}</h2><p class=muted>{{ t('solve_desc') }}</p><a class=btn href=/solve>{{ t('btn_open') }}</a></div>
 <div class=card><h2>🔎 {{ t('src_title') }}</h2><p class=muted>{{ t('src_desc') }}</p><a class=btn href=/source>{{ t('btn_open') }}</a></div>
-<div class=card><h2>{{ t('upload_title') }}</h2><div class=grid><form action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_pdf') }}</h3><input type=hidden name=kind value=pdf><input type=file name=file accept=.pdf required><p><button>{{ t('upload_pdf_btn') }}</button></p></form><form action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_csv') }}</h3><input type=hidden name=kind value=csv><input type=file name=file accept=.csv required><p><button>{{ t('upload_csv_btn') }}</button></p><small class=muted>{{ t('csv_cols') }}</small></form></div></div>
+<div class=card><h2>{{ t('upload_title') }}</h2><div class=grid><form action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_pdf') }}</h3><input type=hidden name=kind value=pdf><input type=file name=file accept=.pdf required onchange='var f=this.files[0];if(f){if(f.size>4194304){alert({{ t("f_total_big")|tojson }}.replace("{mb}","4"));this.value=""}}'><p><button>{{ t('upload_pdf_btn') }}</button></p></form><form action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_csv') }}</h3><input type=hidden name=kind value=csv><input type=file name=file accept=.csv required onchange='var f=this.files[0];if(f){if(f.size>4194304){alert({{ t("f_total_big")|tojson }}.replace("{mb}","4"));this.value=""}}'><p><button>{{ t('upload_csv_btn') }}</button></p><small class=muted>{{ t('csv_cols') }}</small></form></div></div>
 <p class=muted>{{ t('footer') }}</p></div></body></html>"""
 TEXT="""<!doctype html><html lang="{{ lang|lower }}"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>{{ t('textbook_title') }}</title>"""+STYLE+"""
 <div class=wrap>"""+LANGBAR+"""<a href="/">{{ t('back_home') }}</a><h1>{{ t('textbook_title') }}</h1>
@@ -1818,6 +1823,35 @@ def profile():
 
 SOLVE_MAX_FILES = 6
 SOLVE_MAX_BYTES = 10 * 1024 * 1024
+TOTAL_UPLOAD_BYTES = 4 * 1024 * 1024  # Vercel: sorğunun gövdəsi ~4.5 MB-dan çox ola bilməz
+
+# Böyük fayllar (4 MB-dan çox) brauzerdən birbaşa Cloudinary-yə yüklənir, Flask yalnız linki alır.
+CLOUD_NAME = "wvjeopk6"
+CLOUD_PRESET = "examora_unsigned"
+
+
+def fetch_cloud_file(url, limit):
+    """Cloudinary-dən faylı endirir. Yalnız bizim hesabın linkləri qəbul olunur."""
+    import urllib.request
+    u = urlparse(url)
+    if u.scheme != "https" or u.hostname != "res.cloudinary.com" or not u.path.startswith("/" + CLOUD_NAME + "/"):
+        raise ValueError("yanlış link")
+    req = urllib.request.Request(url, headers={"User-Agent": "examora"})
+    with urllib.request.urlopen(req, timeout=25) as r:
+        raw = r.read(limit + 1)
+    if not raw:
+        raise ValueError("boş fayl")
+    return raw
+
+
+def collect_uploads(files, limit):
+    """Brauzerdən gələn fayllar və Cloudinary-dən gələn fayllar → [(baytlar, ad), ...]"""
+    items = [(f.read(limit + 1), f.filename) for f in files]
+    urls = request.form.getlist("cloud_url")
+    names = request.form.getlist("cloud_name")
+    for k, u in enumerate(urls):
+        items.append((fetch_cloud_file(u, limit), (names[k] if k < len(names) else "file")))
+    return items
 GEMINI_NATIVE = {"image/png", "image/jpeg", "image/webp", "image/heic", "image/heif", "application/pdf"}
 
 
@@ -1947,6 +1981,7 @@ textarea.note { width:100%; min-height:130px; resize:vertical; font-family:inher
   </label>
   <input class="sr-only" type="file" id="files" name="files" multiple accept="image/*,.heic,.heif,.pdf,application/pdf">
   <div class="previews" id="previews"></div>
+  <p class="muted" id="sizeMsg" style="color:#c2410c;margin:8px 0 0"></p>
 
   <button class="go" id="go" type="submit" disabled data-loading="{{ t('solve_loading') }}" data-label="{{ t('solve_btn') }}">{{ t('solve_btn') }}</button>
 </form>
@@ -1962,7 +1997,7 @@ textarea.note { width:100%; min-height:130px; resize:vertical; font-family:inher
   var qtext = document.getElementById("qtext");
   var dt = new DataTransfer();
 
-  function refresh() { go.disabled = dt.files.length === 0 && qtext.value.trim() === ""; }
+  function refresh() { go.disabled = busy > 0 || (dt.files.length === 0 && cloud.length === 0 && qtext.value.trim() === ""); }
   qtext.addEventListener("input", refresh);
 
   function sync() {
@@ -1986,15 +2021,84 @@ textarea.note { width:100%; min-height:130px; resize:vertical; font-family:inher
       };
       d.appendChild(th); d.appendChild(nm); d.appendChild(rm); box.appendChild(d);
     });
+    cloud.forEach(function (c, i) {
+      var d = document.createElement("div"); d.className = "pv";
+      var th = document.createElement("div"); th.className = "thumb";
+      th.textContent = /pdf/i.test(c.type + c.name) ? "📄" : "🖼";
+      var nm = document.createElement("small"); nm.textContent = c.name; nm.title = c.name;
+      var rm = document.createElement("button"); rm.type = "button"; rm.textContent = "×"; rm.title = {{ t('solve_remove')|tojson }};
+      rm.onclick = function () { cloud.splice(i, 1); sync(); };
+      d.appendChild(th); d.appendChild(nm); d.appendChild(rm); box.appendChild(d);
+    });
   }
 
-  function add(list) {
-    Array.prototype.forEach.call(list, function (f) {
-      if (dt.files.length >= MAX) return;
-      var ok = f.type.indexOf("image/") === 0 || /\\.(heic|heif|pdf|png|jpe?g|webp|gif|bmp|tiff?)$/i.test(f.name) || f.type === "application/pdf";
-      if (!ok || f.size > MAXB) return;
-      dt.items.add(f);
+  var TOTAL = {{ total_bytes }}, RAW = 40 * 1024 * 1024;
+  var BIGMSG = {{ t('f_solve_big')|tojson }}, UPMSG = {{ t('cloud_up')|tojson }}, FAILMSG = {{ t('f_cloud_fail')|tojson }};
+  var CLOUD = "https://api.cloudinary.com/v1_1/wvjeopk6/auto/upload", PRESET = "examora_unsigned";
+  var cloud = [], busy = 0;
+  var sizeMsg = document.getElementById("sizeMsg");
+
+  async function toCloud(f) {
+    var fd = new FormData();
+    fd.append("file", f); fd.append("upload_preset", PRESET);
+    var r = await fetch(CLOUD, { method: "POST", body: fd });
+    var j = await r.json();
+    if (!r.ok || !j.secure_url) throw new Error("upload");
+    return j.secure_url;
+  }
+
+  function used() {
+    var s = 0;
+    Array.prototype.forEach.call(dt.files, function (x) { s += x.size; });
+    return s;
+  }
+
+  // Şəkli brauzerdə sıxır (maks. 2000px, JPEG). PDF, TXT, HEIC və GIF olduğu kimi qalır.
+  function shrink(f) {
+    return new Promise(function (resolve) {
+      var isImg = f.type.indexOf("image/") === 0 && !/heic|heif|gif/i.test(f.type + f.name);
+      if (!isImg || f.size < 900000) { resolve(f); return; }
+      var url = URL.createObjectURL(f), img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        var cx = c.getContext("2d");
+        cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
+        cx.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (b) {
+          if (!b || b.size >= f.size) { resolve(f); return; }
+          resolve(new File([b], f.name.replace(/[.][^.]+$/, "") + ".jpg", { type: "image/jpeg" }));
+        }, "image/jpeg", 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(f); };
+      img.src = url;
     });
+  }
+
+  async function add(list) {
+    var arr = Array.prototype.slice.call(list), tooBig = false;
+    sizeMsg.textContent = "";
+    for (var i = 0; i < arr.length; i++) {
+      var f = arr[i];
+      if (dt.files.length + cloud.length >= MAX) break;
+      var ok = f.type.indexOf("image/") === 0 || /\\.(heic|heif|pdf|png|jpe?g|webp|gif|bmp|tiff?)$/i.test(f.name) || f.type === "application/pdf";
+      if (!ok || f.size > RAW) continue;
+      f = await shrink(f);
+      if (used() + f.size > TOTAL) {
+        if (f.size > MAXB) { tooBig = true; continue; }
+        busy++; refresh(); sizeMsg.textContent = UPMSG;
+        try {
+          cloud.push({ name: f.name, type: f.type, url: await toCloud(f) });
+          sizeMsg.textContent = "";
+        } catch (err) { sizeMsg.textContent = FAILMSG; }
+        busy--;
+        continue;
+      }
+      dt.items.add(f);
+    }
+    if (tooBig) sizeMsg.textContent = BIGMSG;
     sync();
   }
 
@@ -2016,6 +2120,14 @@ textarea.note { width:100%; min-height:130px; resize:vertical; font-family:inher
     if (items && items.length) add(items);
   });
   form.addEventListener("submit", function () {
+    Array.prototype.forEach.call(form.querySelectorAll(".cl"), function (n) { n.remove(); });
+    cloud.forEach(function (c) {
+      [["cloud_url", c.url], ["cloud_name", c.name]].forEach(function (p) {
+        var h = document.createElement("input");
+        h.type = "hidden"; h.className = "cl"; h.name = p[0]; h.value = p[1];
+        form.appendChild(h);
+      });
+    });
     go.disabled = true; go.textContent = go.dataset.loading;
   });
 })();
@@ -2026,7 +2138,7 @@ textarea.note { width:100%; min-height:130px; resize:vertical; font-family:inher
 @app.route("/solve", methods=["GET", "POST"])
 def solve():
     answer, names, question, text_in = None, [], "", ""
-    ctx = dict(max_files=SOLVE_MAX_FILES, max_bytes=SOLVE_MAX_BYTES)
+    ctx = dict(max_files=SOLVE_MAX_FILES, max_bytes=SOLVE_MAX_BYTES, total_bytes=TOTAL_UPLOAD_BYTES)
 
     if request.method == "POST":
         text_in = request.form.get("text", "").strip()[:4000]
@@ -2042,16 +2154,22 @@ def solve():
             return back("f_nokey")
 
         files = [f for f in request.files.getlist("files") if f and f.filename]
-        if not files and not text_in:
+        cloud_n = len(request.form.getlist("cloud_url"))
+        if not files and not cloud_n and not text_in:
             return back("f_solve_nofile")
-        if files and gtypes is None:
+        if (files or cloud_n) and gtypes is None:
             return back("f_nokey")
-        if len(files) > SOLVE_MAX_FILES:
+        if len(files) + cloud_n > SOLVE_MAX_FILES:
             return back("f_solve_toomany", n=SOLVE_MAX_FILES)
 
+        try:
+            items = collect_uploads(files, SOLVE_MAX_BYTES)
+        except Exception:
+            app.logger.exception("Cloudinary faylı alınmadı")
+            return back("f_cloud_fail")
+
         parts = []
-        for f in files:
-            raw = f.read(SOLVE_MAX_BYTES + 1)
+        for raw, fname in items:
             if len(raw) > SOLVE_MAX_BYTES:
                 return back("f_solve_big")
             mime = sniff_mime(raw)
@@ -2064,7 +2182,7 @@ def solve():
                     app.logger.exception("Şəkil çevrilmədi")
                     return back("f_solve_type")
             parts.append(gtypes.Part.from_bytes(data=raw, mime_type=mime))
-            names.append(f.filename[:60])
+            names.append(fname[:60])
 
         question = text_in
         try:
@@ -2309,6 +2427,7 @@ textarea.note { width:100%; min-height:110px; resize:vertical; font-family:inher
   </label>
   <input class="sr-only" type="file" id="files" name="files" multiple accept="image/*,.heic,.heif,.pdf,application/pdf,.txt,text/plain">
   <div class="previews" id="previews"></div>
+  <p class="muted" id="sizeMsg" style="color:#c2410c;margin:8px 0 0"></p>
 
   <button class="go" id="go" type="submit" disabled data-loading="{{ t('solve_loading') }}">{{ t('src_btn') }}</button>
 </form>
@@ -2323,7 +2442,7 @@ textarea.note { width:100%; min-height:110px; resize:vertical; font-family:inher
   var form = document.getElementById("srcForm"), qtext = document.getElementById("qtext");
   var dt = new DataTransfer();
 
-  function refresh() { go.disabled = dt.files.length === 0 && qtext.value.trim() === ""; }
+  function refresh() { go.disabled = busy > 0 || (dt.files.length === 0 && cloud.length === 0 && qtext.value.trim() === ""); }
   qtext.addEventListener("input", refresh);
 
   function sync() {
@@ -2349,16 +2468,85 @@ textarea.note { width:100%; min-height:110px; resize:vertical; font-family:inher
       };
       d.appendChild(th); d.appendChild(nm); d.appendChild(rm); box.appendChild(d);
     });
+    cloud.forEach(function (c, i) {
+      var d = document.createElement("div"); d.className = "pv";
+      var th = document.createElement("div"); th.className = "thumb";
+      th.textContent = /pdf/i.test(c.type + c.name) ? "📄" : "🖼";
+      var nm = document.createElement("small"); nm.textContent = c.name; nm.title = c.name;
+      var rm = document.createElement("button"); rm.type = "button"; rm.textContent = "×"; rm.title = {{ t('solve_remove')|tojson }};
+      rm.onclick = function () { cloud.splice(i, 1); sync(); };
+      d.appendChild(th); d.appendChild(nm); d.appendChild(rm); box.appendChild(d);
+    });
   }
 
-  function add(list) {
-    Array.prototype.forEach.call(list, function (f) {
-      if (dt.files.length >= MAX) return;
+  var TOTAL = {{ total_bytes }}, RAW = 40 * 1024 * 1024;
+  var BIGMSG = {{ t('f_solve_big')|tojson }}, UPMSG = {{ t('cloud_up')|tojson }}, FAILMSG = {{ t('f_cloud_fail')|tojson }};
+  var CLOUD = "https://api.cloudinary.com/v1_1/wvjeopk6/auto/upload", PRESET = "examora_unsigned";
+  var cloud = [], busy = 0;
+  var sizeMsg = document.getElementById("sizeMsg");
+
+  async function toCloud(f) {
+    var fd = new FormData();
+    fd.append("file", f); fd.append("upload_preset", PRESET);
+    var r = await fetch(CLOUD, { method: "POST", body: fd });
+    var j = await r.json();
+    if (!r.ok || !j.secure_url) throw new Error("upload");
+    return j.secure_url;
+  }
+
+  function used() {
+    var s = 0;
+    Array.prototype.forEach.call(dt.files, function (x) { s += x.size; });
+    return s;
+  }
+
+  // Şəkli brauzerdə sıxır (maks. 2000px, JPEG). PDF, TXT, HEIC və GIF olduğu kimi qalır.
+  function shrink(f) {
+    return new Promise(function (resolve) {
+      var isImg = f.type.indexOf("image/") === 0 && !/heic|heif|gif/i.test(f.type + f.name);
+      if (!isImg || f.size < 900000) { resolve(f); return; }
+      var url = URL.createObjectURL(f), img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        var cx = c.getContext("2d");
+        cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
+        cx.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (b) {
+          if (!b || b.size >= f.size) { resolve(f); return; }
+          resolve(new File([b], f.name.replace(/[.][^.]+$/, "") + ".jpg", { type: "image/jpeg" }));
+        }, "image/jpeg", 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(f); };
+      img.src = url;
+    });
+  }
+
+  async function add(list) {
+    var arr = Array.prototype.slice.call(list), tooBig = false;
+    sizeMsg.textContent = "";
+    for (var i = 0; i < arr.length; i++) {
+      var f = arr[i];
+      if (dt.files.length + cloud.length >= MAX) break;
       var ok = f.type.indexOf("image/") === 0 || f.type === "application/pdf" || f.type === "text/plain" ||
                /\.(heic|heif|pdf|txt|png|jpe?g|webp|gif|bmp|tiff?)$/i.test(f.name);
-      if (!ok || f.size > MAXB) return;
+      if (!ok || f.size > RAW) continue;
+      f = await shrink(f);
+      if (used() + f.size > TOTAL) {
+        if (f.size > MAXB) { tooBig = true; continue; }
+        busy++; refresh(); sizeMsg.textContent = UPMSG;
+        try {
+          cloud.push({ name: f.name, type: f.type, url: await toCloud(f) });
+          sizeMsg.textContent = "";
+        } catch (err) { sizeMsg.textContent = FAILMSG; }
+        busy--;
+        continue;
+      }
       dt.items.add(f);
-    });
+    }
+    if (tooBig) sizeMsg.textContent = BIGMSG;
     sync();
   }
 
@@ -2380,6 +2568,14 @@ textarea.note { width:100%; min-height:110px; resize:vertical; font-family:inher
     if (items && items.length) add(items);
   });
   form.addEventListener("submit", function () {
+    Array.prototype.forEach.call(form.querySelectorAll(".cl"), function (n) { n.remove(); });
+    cloud.forEach(function (c) {
+      [["cloud_url", c.url], ["cloud_name", c.name]].forEach(function (p) {
+        var h = document.createElement("input");
+        h.type = "hidden"; h.className = "cl"; h.name = p[0]; h.value = p[1];
+        form.appendChild(h);
+      });
+    });
     go.disabled = true; go.textContent = go.dataset.loading;
   });
 })();
@@ -2389,7 +2585,7 @@ textarea.note { width:100%; min-height:110px; resize:vertical; font-family:inher
 
 @app.route("/source", methods=["GET", "POST"])
 def source():
-    ctx = dict(max_files=SOURCE_MAX_FILES, max_bytes=SOLVE_MAX_BYTES)
+    ctx = dict(max_files=SOURCE_MAX_FILES, max_bytes=SOLVE_MAX_BYTES, total_bytes=TOTAL_UPLOAD_BYTES)
 
     def page(**kw):
         return render_template_string(SOURCE_PAGE, **{**dict(results=None, names=[], prefill=""), **kw}, **ctx)
@@ -2410,24 +2606,30 @@ def source():
         return back("f_nokey")
 
     files = [f for f in request.files.getlist("files") if f and f.filename]
-    if not files and not text_in:
+    cloud_n = len(request.form.getlist("cloud_url"))
+    if not files and not cloud_n and not text_in:
         return back("f_src_nofile")
-    if len(files) > SOURCE_MAX_FILES:
+    if len(files) + cloud_n > SOURCE_MAX_FILES:
         return back("f_solve_toomany", n=SOURCE_MAX_FILES)
 
+    try:
+        items = collect_uploads(files, SOLVE_MAX_BYTES)
+    except Exception:
+        app.logger.exception("Cloudinary faylı alınmadı")
+        return back("f_cloud_fail")
+
     parts, names, txt_chunks = [], [], []
-    for f in files:
-        raw = f.read(SOLVE_MAX_BYTES + 1)
+    for raw, fname in items:
         if len(raw) > SOLVE_MAX_BYTES:
             return back("f_solve_big")
         mime = sniff_mime(raw)
         if mime is None:  # şəkil/PDF deyil: yalnız .txt qəbul edirik
-            txt = read_txt(raw) if f.filename.lower().endswith(".txt") else None
+            txt = read_txt(raw) if fname.lower().endswith(".txt") else None
             if txt is None:
                 return back("f_solve_type")
             if txt.strip():
                 txt_chunks.append(txt.strip()[:SOURCE_TXT_CHARS])
-            names.append(f.filename[:60])
+            names.append(fname[:60])
             continue
         if gtypes is None:
             return back("f_nokey")
@@ -2438,7 +2640,7 @@ def source():
                 app.logger.exception("Şəkil çevrilmədi")
                 return back("f_solve_type")
         parts.append(gtypes.Part.from_bytes(data=raw, mime_type=mime))
-        names.append(f.filename[:60])
+        names.append(fname[:60])
 
     combined = "\n\n".join(x for x in [text_in] + txt_chunks if x)[:SOURCE_TXT_CHARS + 4000]
     if not parts and not combined:
