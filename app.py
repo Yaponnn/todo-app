@@ -30,7 +30,8 @@ except ImportError:
  fitz=None
 
 app=Flask(__name__)
-BASE=Path(__file__).parent
+BASE = Path("/tmp") if os.getenv("VERCEL") else Path(__file__).parent
+DATA = Path("/tmp") if os.getenv("VERCEL") else BASE
 load_dotenv(BASE / ".env")
 app.secret_key = os.getenv("SECRET_KEY", "demo-key")
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
