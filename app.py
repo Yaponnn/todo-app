@@ -406,7 +406,9 @@ def lab(v):
 
 
 # ---------- verilənlər bazası (SQLite) ----------
-DB_PATH = BASE / "examora.db"
+# Vercel-də fayl sistemi yalnız oxunandır, yazmaq üçün yalnız /tmp açıqdır.
+# Diqqət: /tmp müvəqqətidir, serverless funksiya yenidən başlayanda baza silinə bilər.
+DB_PATH = Path("/tmp/examora.db") if os.getenv("VERCEL") else BASE / "examora.db"
 
 
 def init_db():
@@ -2395,4 +2397,3 @@ def _gemini_status():
 
 
 if __name__=="__main__": app.run(debug=True)
-
