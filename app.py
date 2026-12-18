@@ -318,6 +318,7 @@ I18N = {
  "f_solve_big": ("Fayl çox böyükdür (ən çox 10 MB).", "Файл слишком большой (максимум 10 МБ).", "The file is too large (10 MB max)."),
  "cloud_up": ("Fayl yüklənir…", "Файл загружается…", "Uploading file…"),
  "f_cloud_fail": ("Fayl yüklənə bilmədi. Yenidən yoxla.", "Не удалось загрузить файл. Попробуй ещё раз.", "The file could not be uploaded. Try again."),
+ "upload_private": ("Dərslik və CSV yalnız sənin hesabında saxlanılır. Yükləmək üçün daxil olmaq lazımdır.", "Учебник и CSV хранятся только в твоём аккаунте. Для загрузки нужно войти.", "Your textbook and CSV are stored only in your account. You need to log in to upload."),
  "f_total_big": ("Fayllar çox böyükdür: cəmi ən çox {mb} MB ola bilər. Şəkillər avtomatik sıxılır, PDF isə əvvəlcə sıxılmalı və ya hissələrə bölünməlidir.",
                 "Файлы слишком большие: всего не более {mb} МБ. Фото сжимаются автоматически, а PDF нужно сжать или разделить на части.",
                 "The files are too large: {mb} MB max in total. Images are compressed automatically; PDFs must be compressed or split first."),
@@ -445,6 +446,13 @@ CREATE TABLE IF NOT EXISTS results(
     created TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_results_user ON results(user_id);
+CREATE TABLE IF NOT EXISTS user_docs(
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    kind TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created TEXT NOT NULL,
+    PRIMARY KEY (user_id, kind)
+);
 CREATE TABLE IF NOT EXISTS quiz_cache(
     id TEXT PRIMARY KEY,
     data TEXT NOT NULL,
@@ -588,6 +596,33 @@ def load_quiz():
         return None, {}
     data = json.loads(row["data"])
     return data.get("questions"), data.get("meta", {})
+
+
+DOC_MAX_CHARS = 300_000  # bir dərsliyin saxlanan mətninin maksimum uzunluğu
+
+
+def doc_get(kind):
+    """Daxil olmuş istifadəçinin sənədini (text / analysis / csv) bazadan oxuyur."""
+    u = current_user()
+    if not u:
+        return ""
+    row = db().execute("SELECT content FROM user_docs WHERE user_id=? AND kind=?", (u["id"], kind)).fetchone()
+    return row["content"] if row else ""
+
+
+def doc_set(kind, content):
+    u = current_user()
+    d = db()
+    d.execute("DELETE FROM user_docs WHERE user_id=? AND kind=?", (u["id"], kind))
+    d.execute("INSERT INTO user_docs(user_id,kind,content,created) VALUES(?,?,?,?)", (u["id"], kind, content, now()))
+    d.commit()
+
+
+def doc_del(kind):
+    u = current_user()
+    if u:
+        db().execute("DELETE FROM user_docs WHERE user_id=? AND kind=?", (u["id"], kind))
+        db().commit()
 
 
 def csrf_token():
@@ -903,8 +938,34 @@ HOME = """<!doctype html>
 <div class=grid><div class=card><h2>📘 {{ t('textbook_title') }}</h2><p class=muted>{{ t('textbook_desc') }}</p><a class=btn href=/textbook>{{ t('btn_open') }}</a></div><div class=card><h2>🧮 {{ t('formula_bank') }}</h2><p class=muted>{{ t('formula_desc') }}</p><a class=btn href="/textbook#formulas">{{ t('btn_view') }}</a></div><div class=card><h2>✍️ {{ t('test_gen') }}</h2><p class=muted>{{ t('test_gen_desc') }}</p><a class=btn href=/quiz>{{ t('btn_start') }}</a></div></div>
 <div class=card><h2>📷 {{ t('solve_title') }}</h2><p class=muted>{{ t('solve_desc') }}</p><a class=btn href=/solve>{{ t('btn_open') }}</a></div>
 <div class=card><h2>🔎 {{ t('src_title') }}</h2><p class=muted>{{ t('src_desc') }}</p><a class=btn href=/source>{{ t('btn_open') }}</a></div>
-<div class=card><h2>{{ t('upload_title') }}</h2><div class=grid><form action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_pdf') }}</h3><input type=hidden name=kind value=pdf><input type=file name=file accept=.pdf required onchange='var f=this.files[0];if(f){if(f.size>4194304){alert({{ t("f_total_big")|tojson }}.replace("{mb}","4"));this.value=""}}'><p><button>{{ t('upload_pdf_btn') }}</button></p></form><form action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_csv') }}</h3><input type=hidden name=kind value=csv><input type=file name=file accept=.csv required onchange='var f=this.files[0];if(f){if(f.size>4194304){alert({{ t("f_total_big")|tojson }}.replace("{mb}","4"));this.value=""}}'><p><button>{{ t('upload_csv_btn') }}</button></p><small class=muted>{{ t('csv_cols') }}</small></form></div></div>
-<p class=muted>{{ t('footer') }}</p></div></body></html>"""
+<div class=card><h2>{{ t('upload_title') }}</h2><p class=muted>{{ t('upload_private') }}</p><div class=grid><form id=pdfForm action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_pdf') }}</h3><input type=hidden name=csrf_token value="{{ csrf_token() }}"><input type=hidden name=kind value=pdf><input type=hidden name=cloud_url value=""><input type=hidden name=cloud_name value=""><input type=file name=file accept=.pdf required><p><button>{{ t('upload_pdf_btn') }}</button> <small class=muted id=pdfMsg></small></p></form><form action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_csv') }}</h3><input type=hidden name=csrf_token value="{{ csrf_token() }}"><input type=hidden name=kind value=csv><input type=file name=file accept=.csv required onchange='var f=this.files[0];if(f){if(f.size>4194304){alert({{ t("f_total_big")|tojson }}.replace("{mb}","4"));this.value=""}}'><p><button>{{ t('upload_csv_btn') }}</button></p><small class=muted>{{ t('csv_cols') }}</small></form></div></div>
+<p class=muted>{{ t('footer') }}</p></div><script>
+(function () {
+  var form = document.getElementById("pdfForm");
+  if (!form) return;
+  var inp = form.querySelector("input[type=file]"), btn = form.querySelector("button"), msg = document.getElementById("pdfMsg");
+  var urlIn = form.querySelector("[name=cloud_url]"), nameIn = form.querySelector("[name=cloud_name]");
+  var LIM = 4194304, MAXB = 10485760;
+  var CLOUD = "https://api.cloudinary.com/v1_1/wvjeopk6/auto/upload", PRESET = "examora_unsigned";
+  inp.addEventListener("change", async function () {
+    urlIn.value = ""; nameIn.value = ""; inp.required = true; msg.textContent = "";
+    var f = inp.files[0];
+    if (!f || f.size <= LIM) return;
+    if (f.size > MAXB) { msg.textContent = {{ t('f_solve_big')|tojson }}; inp.value = ""; return; }
+    btn.disabled = true; msg.textContent = {{ t('cloud_up')|tojson }};
+    try {
+      var fd = new FormData(); fd.append("file", f); fd.append("upload_preset", PRESET);
+      var r = await fetch(CLOUD, { method: "POST", body: fd }), j = await r.json();
+      if (!r.ok || !j.secure_url) throw new Error("upload");
+      urlIn.value = j.secure_url; nameIn.value = f.name;
+      inp.required = false; inp.value = "";
+      msg.textContent = "\u2714 " + f.name;
+    } catch (e) { msg.textContent = {{ t('f_cloud_fail')|tojson }}; inp.value = ""; }
+    btn.disabled = false;
+  });
+})();
+</script>
+</body></html>"""
 TEXT="""<!doctype html><html lang="{{ lang|lower }}"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>{{ t('textbook_title') }}</title>"""+STYLE+"""
 <div class=wrap>"""+LANGBAR+"""<a href="/">{{ t('back_home') }}</a><h1>{{ t('textbook_title') }}</h1>
 {% for m in get_flashed_messages() %}<p class=flash>{{m}}</p>{% endfor %}
@@ -1052,13 +1113,15 @@ Format:
 
 
 def rows():
- p=BASE/"data.csv"
- if not p.exists():
-    return [
-        dict(zip(("year", "exam", "subject", "topic", "subtopic"), r))
-        for r in DEMO
-    ]
- with p.open(encoding="utf-8-sig",newline="") as f: return list(csv.DictReader(f))
+    content = doc_get("csv")
+    if not content:
+        return [
+            dict(zip(("year", "exam", "subject", "topic", "subtopic"), r))
+            for r in DEMO
+        ]
+    return list(csv.DictReader(io.StringIO(content)))
+
+
 @app.route("/")
 def home():
     data = rows()
@@ -1094,44 +1157,81 @@ def home():
         exam=exam,
         total=len(data),
         stats=stats,
-        demo=not (BASE / "data.csv").exists()
+        demo=not doc_get("csv")
     )
 
 
-@app.route("/upload",methods=["POST"])
+UPLOAD_LIMIT = 10 * 1024 * 1024  # Cloudinary pulsuz planı: fayl başına 10 MB
+
+
+@app.route("/upload", methods=["POST"])
 def upload():
- f=request.files.get("file"); kind=request.form.get("kind")
- if not f or not f.filename: flash(tr("f_nofile")); return redirect("/")
- if kind=="pdf" and f.filename.lower().endswith(".pdf"):
-  if fitz is None:
-   flash(tr("f_nofitz"))
-  else:
-   try:
-    raw=f.read()
-    if not raw:
-     flash(tr("f_emptypdf"))
+    if not csrf_ok():
+        flash(tr("a_csrf"))
+        return redirect("/")
+    if not current_user():
+        flash(tr("a_login_req"))
+        return redirect(url_for("login", next="/"))
+
+    kind = request.form.get("kind")
+    f = request.files.get("file")
+    cloud_url = request.form.get("cloud_url", "").strip()
+    direct = bool(f and f.filename)
+    if not direct and not cloud_url:
+        flash(tr("f_nofile"))
+        return redirect("/")
+
+    name = (f.filename if direct else request.form.get("cloud_name", "")).lower()
+    try:
+        raw = f.read(UPLOAD_LIMIT + 1) if direct else fetch_cloud_file(cloud_url, UPLOAD_LIMIT)
+    except Exception:
+        app.logger.exception("Fayl alınmadı")
+        flash(tr("f_cloud_fail"))
+        return redirect("/")
+    if len(raw) > UPLOAD_LIMIT:
+        flash(tr("f_solve_big"))
+        return redirect("/")
+
+    if kind == "pdf" and name.endswith(".pdf"):
+        if fitz is None:
+            flash(tr("f_nofitz"))
+        elif not raw:
+            flash(tr("f_emptypdf"))
+        else:
+            try:
+                with fitz.open(stream=raw, filetype="pdf") as doc:
+                    txt = "\n".join(page.get_text("text") for page in doc)
+                    page_count = len(doc)
+                if not txt.strip():
+                    flash(tr("f_notext"))
+                else:
+                    doc_set("text", txt[:DOC_MAX_CHARS])
+                    doc_del("analysis")  # köhnə dərsliyin analizi qalmasın
+                    flash(tr("f_pdfok").format(pages=page_count, chars=min(len(txt), DOC_MAX_CHARS)))
+            except Exception:
+                app.logger.exception("PDF oxunmadı")
+                flash(tr("f_pdfbad"))
+    elif kind == "csv" and name.endswith(".csv"):
+        try:
+            content = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            flash(tr("f_csvcols"))
+            return redirect("/")
+        reader = csv.DictReader(content.splitlines())
+        required = {"year", "exam", "subject", "topic", "question"}
+        if not required.issubset(set(reader.fieldnames or [])):
+            flash(tr("f_csvcols"))
+        else:
+            doc_set("csv", content)
+            flash(tr("f_csvok"))
     else:
-     with fitz.open(stream=raw,filetype="pdf") as doc:
-      txt="\n".join(page.get_text("text") for page in doc)
-      page_count=len(doc)
-     if not txt.strip():
-      flash(tr("f_notext"))
-     else:
-      (BASE/"text.txt").write_text(txt,encoding="utf-8")
-      flash(tr("f_pdfok").format(pages=page_count, chars=len(txt)))
-   except Exception:
-    flash(tr("f_pdfbad"))
- elif kind=="csv" and f.filename.lower().endswith(".csv"):
-  content=f.stream.read().decode("utf-8-sig"); reader=csv.DictReader(content.splitlines())
-  required={"year","exam","subject","topic","question"}
-  if not required.issubset(set(reader.fieldnames or [])): flash(tr("f_csvcols"))
-  else:
-   (BASE/"data.csv").write_text(content,encoding="utf-8"); flash(tr("f_csvok"))
- else: flash(tr("f_pickfile"))
- return redirect("/")
+        flash(tr("f_pickfile"))
+    return redirect("/")
+
+
 @app.route("/textbook")
 def textbook():
-    txt = (BASE / "text.txt").read_text(encoding="utf-8") if (BASE / "text.txt").exists() else ""
+    txt = doc_get("text")
 
     lines = [
         re.sub(r"\s+", " ", x).strip()
@@ -1142,8 +1242,7 @@ def textbook():
     keys = ("düstur", "qayda", "tərif", "teorem", "misal", "nəticə")
     picked = [x for x in lines if any(k in x.lower() for k in keys)][:25] or lines[:15]
 
-    analysis_path = BASE / "analysis.txt"
-    analysis_raw = analysis_path.read_text(encoding="utf-8") if analysis_path.exists() else ""
+    analysis_raw = doc_get("analysis")
 
     analysis = Markup(markdown.markdown(
         analysis_raw,
@@ -1166,13 +1265,14 @@ def ai_analysis():
         flash(tr("f_nokey"))
         return redirect("/textbook")
 
-    pdf_path = BASE / "text.txt"
+    if not current_user():
+        flash(tr("a_login_req"))
+        return redirect(url_for("login", next="/textbook"))
 
-    if not pdf_path.exists():
+    text = doc_get("text").strip()
+    if not text:
         flash(tr("f_uploadfirst"))
         return redirect("/textbook")
-
-    text = pdf_path.read_text(encoding="utf-8").strip()
 
     if not text:
         flash(tr("f_emptytext"))
@@ -1227,9 +1327,7 @@ DƏRSLİK MƏTNİ:
             flash(tr("f_aiempty"))
             return redirect("/textbook")
 
-        (BASE / "analysis.txt").write_text(
-            result, encoding="utf-8"
-        )
+        doc_set("analysis", result)
 
         flash(tr("f_analysisok"))
 
@@ -1505,13 +1603,14 @@ def generate_quiz():
         flash(tr("f_noai"))
         return redirect("/textbook")
 
-    pdf_path = BASE / "text.txt"
+    if not current_user():
+        flash(tr("a_login_req"))
+        return redirect(url_for("login", next="/textbook"))
 
-    if not pdf_path.exists():
+    text = doc_get("text").strip()
+    if not text:
         flash(tr("f_uploadfirst"))
         return redirect("/textbook")
-
-    text = pdf_path.read_text(encoding="utf-8").strip()
 
     if not subject or not topic:
         flash(tr("f_pickboth"))
