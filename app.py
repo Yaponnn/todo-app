@@ -147,7 +147,7 @@ I18N = {
  "nav_logout": ("Çıxış", "Выйти", "Log out"),
  "back_home": ("← Ana səhifə", "← Главная", "← Home"),
  "title_pre": ("Gələcəyini ", "Не оставляйте свое будущее на волю ", "Don't leave your "),
-"title_hl": ("təsadüfə", " случая.", "future"),
+"title_hl": ("təsadüfə", " случая", "future"),
 "title_post": (" buraxma.", ".", " to chance."),
  "desc": ("Dərsliklərini analiz et, imtahan məlumatlarını araşdır, düsturları təkrarla və özünü sına.",
           "Анализируй учебники, изучай данные экзаменов, повторяй формулы и проверяй себя.",
