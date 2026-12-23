@@ -925,7 +925,7 @@ HOME = """<!doctype html>
 <div class="wrap">
 <div class="nav">
     <b><img src="/logo.png?v=2" alt="EXAMORA" width="36" height="36" style="vertical-align:middle;margin-right:8px"><span style="background:linear-gradient(180deg,#ffaf73,#ff5f8c);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:22px;font-weight:800;vertical-align:middle">EXAMORA</span></b>
-    <div><a href="/arxiv">🗂 Arxiv</a>{% if user %}<a href="/profile">👤 {{ user["name"] }}</a><a href="/logout">{{ t('nav_logout') }}</a>{% else %}<a href="/login">{{ t('nav_login') }}</a><a href="/register">{{ t('nav_register') }}</a>{% endif %}<span style="margin-left:22px">"""+LANGLINKS+"""</span></div>
+    <div>{% if user %}<a href="/profile">👤 {{ user["name"] }}</a><a href="/logout">{{ t('nav_logout') }}</a>{% else %}<a href="/login">{{ t('nav_login') }}</a><a href="/register">{{ t('nav_register') }}</a>{% endif %}<span style="margin-left:22px">"""+LANGLINKS+"""</span></div>
 </div>
 <h1>{{ t('title_pre') }}<span style=color:#65b9ff>{{ t('title_hl') }}</span>{{ t('title_post') }}</h1><p class=muted>{{ t('desc') }}</p>
 {% for m in get_flashed_messages() %}<p class=flash>{{m}}</p>{% endfor %}
@@ -945,9 +945,8 @@ HOME = """<!doctype html>
 <div class=card><h2>📘 {{ t('textbook_title') }}</h2><p class=muted>{{ t('textbook_desc') }}</p><a class=btn href="/textbook">{{ t('btn_open') }}</a></div>
 <div class=card><h2>🧮 {{ t('formula_bank') }}</h2><p class=muted>{{ t('formula_desc') }}</p><a class=btn href="/textbook#formulas">{{ t('btn_view') }}</a></div>
 <div class=card><h2>✍️ {{ t('test_gen') }}</h2><p class=muted>{{ t('test_gen_desc') }}</p><a class=btn href="/quiz">{{ t('btn_start') }}</a></div>
-<div class=card><h2>📷 {{ t('solve_title') }}</h2><p class=muted>{{ t('solve_desc') }}</p><a class=btn href="/solve">{{ t('btn_open') }}</a></div>
+<div class=card><span style="align-self:flex-start;background:linear-gradient(90deg,#ffaf73,#ff5f8c);color:#1a0818;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;margin-bottom:10px">✨ {{ {"RU":"Поддержка искусственного интеллекта","EN":"AI support"}.get(lang,"Süni İntellekt dəstəyi") }}</span><h2>📷 {{ t('solve_title') }}</h2><p class=muted>{{ t('solve_desc') }}</p><a class=btn href="/solve">{{ t('btn_open') }}</a></div>
 <div class=card><h2>🔎 {{ t('src_title') }}</h2><p class=muted>{{ t('src_desc') }}</p><a class=btn href="/source">{{ t('btn_open') }}</a></div>
-<div class=card><h2>🗂 Arxiv</h2><p class=muted>{{ {"RU":"Экзамены DİM 2015–2026","EN":"DİM exams 2015–2026"}.get(lang,"DİM imtahanları 2015–2026") }}</p><a class=btn href="/arxiv">{{ t('btn_open') }}</a></div>
 </div>
 <div class=card><h2>{{ t('upload_title') }}</h2><p class=muted>{{ t('upload_private') }}</p><div class=grid><form id=pdfForm action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_pdf') }}</h3><input type=hidden name=csrf_token value="{{ csrf_token() }}"><input type=hidden name=kind value=pdf><input type=hidden name=cloud_url value=""><input type=hidden name=cloud_name value=""><input type=file name=file accept=.pdf required><p><button>{{ t('upload_pdf_btn') }}</button> <small class=muted id=pdfMsg></small></p></form><form action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_csv') }}</h3><input type=hidden name=csrf_token value="{{ csrf_token() }}"><input type=hidden name=kind value=csv><input type=file name=file accept=.csv required onchange='var f=this.files[0];if(f){if(f.size>4194304){alert({{ t("f_total_big")|tojson }}.replace("{mb}","4"));this.value=""}}'><p><button>{{ t('upload_csv_btn') }}</button></p><small class=muted>{{ t('csv_cols') }}</small></form></div></div>
 <p class=muted>{{ t('footer') }}</p></div><script>
