@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="az" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DİM İmtahan Arxivi — File Explorer (2015–2026)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom thin scrollbars for desktop file explorer feel */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.6);
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.7);
+    }
+    .dark ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.9);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased h-screen w-screen overflow-hidden flex flex-col select-none">
+
+  <!-- ==================== TOP WINDOW HEADER & TOOLBAR ==================== -->
+  <header class="flex-none bg-white/90 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 z-30">
+    <!-- Row 1: App Brand, Navigation, Breadcrumbs, Actions -->
+    <div class="flex flex-wrap items-center gap-2 px-3 py-2">
+      <!-- Mobile Sidebar Toggle -->
+      <button id="btn-toggle-sidebar" title="Qovluq ağacı" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+
+      <!-- Window Controls + Brand -->
+      <div class="flex items-center gap-2 pr-2 border-r border-slate-200 dark:border-slate-800">
+        <div class="hidden sm:flex items-center gap-1.5 mr-1">
+          <span class="w-3 h-3 rounded-full bg-rose-500/90"></span>
+          <span class="w-3 h-3 rounded-full bg-amber-400/90"></span>
+          <span class="w-3 h-3 rounded-full bg-emerald-500/90"></span>
+        </div>
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+        </div>
+        <div class="leading-tight">
+          <div class="text-sm font-semibold tracking-tight">DİM İmtahan Arxivi</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">File Explorer • 2015–2026</div>
+        </div>
+      </div>
+
+      <!-- Navigation Buttons: Back, Forward, Up -->
+      <div class="flex items-center gap-1">
+        <button id="btn-back" title="Geri" disabled class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <button id="btn-forward" title="İrəli" disabled class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <button id="btn-up" title="Yuxarı qovluq" disabled class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- Breadcrumb Address Bar -->
+      <nav id="breadcrumb-bar" aria-label="Ünvan sətri" class="flex-1 min-w-[200px] flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs overflow-x-auto whitespace-nowrap">
+        <!-- Rendered dynamically -->
+      </nav>
+
+      <!-- Right Action Buttons -->
+      <div class="flex items-center gap-1.5 ml-auto">
+        <!-- View Mode Toggle -->
+        <div class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5 border border-slate-200 dark:border-slate-700">
+          <button id="btn-view-list" title="Siyahı görünüşü" class="p-1.5 rounded-md transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <button id="btn-view-grid" title="Şəbəkə görünüşü" class="p-1.5 rounded-md transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
+          </button>
+        </div>
+
+        <!-- Export JSON -->
+        <button id="btn-export-json" title="Bütün arxivi JSON kimi yüklə" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+          <span class="hidden sm:inline">JSON Yüklə</span>
+        </button>
+
+        <!-- Import JSON -->
+        <button id="btn-import-json" title="Öz JSON faylını idxal et" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5m0 0L7 8m5-5v12"/></svg>
+          <span class="hidden md:inline">İdxal et</span>
+        </button>
+        <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+
+        <!-- Theme Toggle -->
+        <button id="btn-theme" title="Tema dəyiş (Qaranlıq / İşıqlı)" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0l-1.414-1.414M7.05 7.05L5.636 5.636M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+
+        <!-- Mobile Inspector Toggle -->
+        <button id="btn-toggle-inspector" title="Təfərrüat paneli" class="xl:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Global Search & Filter Pills -->
+    <div class="flex flex-wrap items-center gap-2 px-3 pb-2.5 pt-0.5">
+      <!-- Global Instant Search -->
+      <div class="relative flex-1 min-w-[220px] max-w-md">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+        <input id="search-input" type="text" placeholder="Bütün arxivdə axtar (il, zona, fənn, qrup, başlıq)..." class="w-full pl-9 pr-8 py-1.5 text-xs rounded-lg bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 placeholder:text-slate-400 transition" />
+        <button id="btn-clear-search" title="Axtarışı təmizlə" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Filter Pills -->
+      <div id="filter-pills" class="flex items-center gap-1.5 overflow-x-auto py-0.5">
+        <button data-filter="all" class="filter-pill px-2.5 py-1 rounded-full text-xs font-medium transition whitespace-nowrap">Hamısı</button>
+        <button data-filter="official" class="filter-pill px-2.5 py-1 rounded-full text-xs font-medium transition whitespace-nowrap">Rəsmi Etalon / DİM</button>
+        <button data-filter="community" class="filter-pill px-2.5 py-1 rounded-full text-xs font-medium transition whitespace-nowrap">İcma PDF</button>
+        <button data-filter="audio" class="filter-pill px-2.5 py-1 rounded-full text-xs font-medium transition whitespace-nowrap">Dinləmə / Audio</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE (3 PANES) ==================== -->
+  <div class="flex-1 flex min-h-0 relative overflow-hidden">
+
+    <!-- Mobile Backdrop -->
+    <div id="mobile-backdrop" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 lg:hidden"></div>
+
+    <!-- LEFT SIDEBAR: Collapsible Hierarchical Folder Tree -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 xl:w-80 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+      <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Qovluq Ağacı</span>
+        <div class="flex items-center gap-1">
+          <button id="btn-expand-all" title="Hamısını aç" class="text-[11px] px-2 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400">Aç</button>
+          <button id="btn-collapse-all" title="Hamısını bağla" class="text-[11px] px-2 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400">Bağla</button>
+        </div>
+      </div>
+      <div id="folder-tree" class="flex-1 overflow-y-auto p-2 space-y-0.5 text-xs">
+        <!-- Rendered dynamically -->
+      </div>
+    </aside>
+
+    <!-- CENTER MAIN PANE: Files & Folders -->
+    <main class="flex-1 flex flex-col min-w-0 bg-slate-50 dark:bg-slate-950 overflow-hidden">
+      <!-- Search / Filter Active Banner -->
+      <div id="active-context-bar" class="hidden flex items-center justify-between px-4 py-2 bg-indigo-50 dark:bg-indigo-950/40 border-b border-indigo-200/70 dark:border-indigo-900/60 text-xs">
+        <div id="active-context-text" class="text-indigo-700 dark:text-indigo-300 font-medium truncate"></div>
+        <button id="btn-reset-filters" class="ml-3 px-2 py-0.5 rounded bg-indigo-600 text-white hover:bg-indigo-500 text-[11px] shrink-0">Sıfırla</button>
+      </div>
+
+      <!-- Content Container -->
+      <div id="main-content" class="flex-1 overflow-y-auto p-3 sm:p-4">
+        <!-- Rendered dynamically (List or Grid) -->
+      </div>
+    </main>
+
+    <!-- RIGHT INSPECTOR / DETAILS PANEL -->
+    <aside id="inspector" class="fixed xl:static inset-y-0 right-0 z-40 w-80 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col transform translate-x-full xl:translate-x-0 transition-transform duration-200 ease-out">
+      <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 dark:border-slate-800">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Təfərrüatlar</span>
+        <button id="btn-close-inspector" class="xl:hidden p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="inspector-content" class="flex-1 overflow-y-auto p-4 text-xs">
+        <!-- Rendered dynamically -->
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== BOTTOM STATUS BAR ==================== -->
+  <footer class="flex-none bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-4 py-1.5 text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-3">
+      <span id="status-dir-count">0 element</span>
+      <span class="text-slate-300 dark:text-slate-700">|</span>
+      <span id="status-total-count">Cəmi arxiv: 0 keçid</span>
+    </div>
+    <div id="status-selected" class="truncate max-w-md text-slate-600 dark:text-slate-300">
+      Seçim yoxdur
+    </div>
+  </footer>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-10 right-4 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div id="toast-inner" class="px-3.5 py-2 rounded-lg shadow-lg text-xs font-medium bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 flex items-center gap-2">
+      <span id="toast-msg"></span>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    /**
+     * Complete DİM Exam Archive Dataset (2015–2026)
+     * Contains every single link from official_resources, grade_9_buraxilis,
+     * grade_11_buraxilis, grade_11_blok, and blok_multi_year_bundles,
+     * including the 4 extra official/archive links.
+     */
+    const DEFAULT_ARCHIVE_DATA = {
+      meta: {
+        title: "DİM İmtahan Sualları Arxivi (2015–2026)",
+        years: "2015-2026",
+        categories: [
+          "9_buraxilis",
+          "11_buraxilis",
+          "11_blok",
+          "blok_toplu",
+          "resmi_menbeler"
+        ]
+      },
+      official_resources: [
+        {
+          id: "off-1",
+          category: "resmi_menbeler",
+          title: "İnkişaf dinamikası (11 illik, İngilis dili)",
+          years: "2015-2026",
+          type: "paid_publication",
+          source: "abiturient.az",
+          note: "Rəsmi nəşr (9 AZN)",
+          url: "https://www.abiturient.az/projects/2026/2268"
+        },
+        {
+          id: "off-2",
+          category: "resmi_menbeler",
+          title: "İnkişaf dinamikası (11 illik, Riyaziyyat)",
+          years: "2015-2026",
+          type: "paid_publication",
+          source: "abiturient.az",
+          note: "Rəsmi nəşr",
+          url: "https://abiturient.az/public/index.php/projects/2026/2270"
+        },
+        {
+          id: "off-3",
+          category: "resmi_menbeler",
+          title: "Dinləmə mətnləri (Audio arxiv — bütün zonalar)",
+          years: "2019-2026",
+          type: "audio",
+          source: "abiturient.az",
+          note: "Ödənişsiz rəsmi audio",
+          url: "https://abiturient.az/dinleme-metnleri"
+        },
+        {
+          id: "off-4",
+          category: "resmi_menbeler",
+          title: "Dinləmə mətnləri PDF (2019–2022)",
+          years: "2019-2022",
+          type: "audio_pdf",
+          source: "abiturient.az",
+          note: "Ödənişsiz rəsmi PDF",
+          url: "https://abiturient.az/storage/new/dinleme_2019-2022.pdf"
+        },
+        {
+          id: "off-5",
+          category: "resmi_menbeler",
+          title: "Zəif cavablandırılan tapşırıqlar (2026)",
+          years: "2026",
+          type: "paid_publication",
+          source: "abiturient.az",
+          note: "Rəsmi nəşr",
+          url: "https://abiturient.az/projects/2026/2221"
+        },
+        {
+          id: "off-6",
+          category: "resmi_menbeler",
+          title: "Xüsusi buraxılış — 2021 (9 illik, Az bölməsi)",
+          years: "2021",
+          type: "paid_pdf",
+          source: "abiturient.az",
+          note: "Rəsmi PDF",
+          url: "https://www.abiturient.az/projects/2021/1224"
+        },
+        {
+          id: "off-7",
+          category: "resmi_menbeler",
+          title: "Xüsusi buraxılış — 2021 (11 illik, Az bölməsi)",
+          years: "2021",
+          type: "paid_pdf",
+          source: "abiturient.az",
+          note: "Rəsmi PDF",
+          url: "https://www.abiturient.az/projects/2021/1226"
+        },
+        {
+          id: "off-8",
+          category: "resmi_menbeler",
+          title: "Xüsusi buraxılış — 2023 (9 illik, Az bölməsi)",
+          years: "2023",
+          type: "paid_pdf",
+          source: "abiturient.az",
+          note: "Rəsmi PDF",
+          url: "https://www.abiturient.az/projects/2023/1504"
+        },
+        {
+          id: "off-8b",
+          category: "resmi_menbeler",
+          title: "Xüsusi buraxılış — 2023 (11 illik, Az bölməsi)",
+          years: "2023",
+          type: "paid_pdf",
+          source: "abiturient.az",
+          note: "Rəsmi PDF",
+          url: "https://www.abiturient.az/projects/2023/1507"
+        },
+        {
+          id: "off-9",
+          category: "resmi_menbeler",
+          title: "Abituriyent №12 — 2025 (Elmi-statistik təhlil)",
+          years: "2025",
+          type: "pdf",
+          source: "dim.gov.az",
+          note: "Ödənişsiz rəsmi PDF",
+          url: "https://dim.gov.az/storage/postFile/n12-2025pdf-19-06-2026-11-34-17pdf_09-07-2026_10-31-10.pdf"
+        },
+        {
+          id: "off-10",
+          category: "resmi_menbeler",
+          title: "Abituriyent №12 — 2024 (Elmi-statistik təhlil)",
+          years: "2024",
+          type: "pdf",
+          source: "dim.gov.az",
+          note: "Ödənişsiz rəsmi PDF",
+          url: "https://dim.gov.az/storage/postFile/n12-2024pdf_14-07-2025_17-01-25.pdf"
+        },
+        {
+          id: "off-11",
+          category: "resmi_menbeler",
+          title: "Abituriyent №12 — 2023 (Elmi-statistik təhlil)",
+          years: "2023",
+          type: "pdf",
+          source: "dim.gov.az",
+          note: "Ödənişsiz rəsmi PDF",
+          url: "https://dim.gov.az/storage/postFile/n12-2023pdf-24-06-2024-15-31-02pdf_19-07-2024_14-56-01.pdf"
+        },
+        {
+          id: "off-12",
+          category: "resmi_menbeler",
+          title: "Abituriyent №12 — 2022 (Elmi-statistik təhlil)",
+          years: "2022",
+          type: "pdf",
+          source: "dim.gov.az",
+          note: "Ödənişsiz rəsmi PDF",
+          url: "https://dim.gov.az/storage/postFile/abituriyent-12-imtahan-neticelerinin-elmi-statistik-tehlili-2022pdf_06-06-2024_10-46-16.pdf"
+        },
+        {
+          id: "off-13",
+          category: "resmi_menbeler",
+          title: "Abituriyent №12 — 2021 (Elmi-statistik təhlil)",
+          years: "2021",
+          type: "pdf",
+          source: "dim.gov.az",
+          note: "Ödənişsiz rəsmi PDF",
+          url: "https://dim.gov.az/storage/postFile/abituriyent-12-imtahan-neticelerinin-elmi-statistik-tehlili-2021pdf_06-06-2024_10-44-43.pdf"
+        },
+        {
+          id: "off-14",
+          category: "resmi_menbeler",
+          title: "Abituriyent №12 — 2020 (Elmi-statistik təhlil)",
+          years: "2020",
+          type: "pdf",
+          source: "dim.gov.az",
+          note: "Ödənişsiz rəsmi PDF",
+          url: "https://dim.gov.az/storage/postFile/abituriyent-12-imtahan-neticelerinin-elmi-statistik-tehlili-2020pdf_06-06-2024_10-43-43.pdf"
+        },
+        {
+          id: "off-15",
+          category: "resmi_menbeler",
+          title: "Abituriyent №12 — 2019 (Elmi-statistik təhlil)",
+          years: "2019",
+          type: "pdf",
+          source: "dim.gov.az",
+          note: "Ödənişsiz rəsmi PDF",
+          url: "https://dim.gov.az/storage/postFile/abituriyent-12-imtahan-neticelerinin-elmi-statistik-tehlili-2019pdf_06-06-2024_10-41-58.pdf"
+        },
+        {
+          id: "off-16",
+          category: "resmi_menbeler",
+          title: "Qəbul proqramları — 2026 (Azərbaycan bölməsi)",
+          years: "2026",
+          type: "pdf",
+          source: "dim.gov.az",
+          note: "Ödənişsiz rəsmi proqram PDF",
+          url: "https://dim.gov.az/CkImage/Proqramlar_2026_Az_1758717071.pdf"
+        },
+        {
+          id: "off-17",
+          category: "resmi_menbeler",
+          title: "2026-cı il DİM İmtahan Qrafiki",
+          years: "2026",
+          type: "pdf",
+          source: "dim.gov.az",
+          note: "Rəsmi imtahan təqvimi PDF",
+          url: "https://dim.gov.az/storage/postFile/qrafik-09022026pdf_09-02-2026_17-09-46.pdf"
+        },
+        {
+          id: "off-18",
+          category: "resmi_menbeler",
+          title: "OTK Onlayn Sınaq Platforması",
+          years: "2026",
+          type: "platform",
+          source: "otk.az",
+          note: "Vaxt məhdudiyyətli onlayn sınaqlar",
+          url: "https://otk.az/?menu=courses&id_category=1"
+        }
+      ],
+      grade_9_buraxilis: [
+        {
+          id: "g9-2026-z1",
+          year: 2026,
+          zone: 1,
+          date: "2026-04-05",
+          label: "I zona — 5 aprel 2026",
+          official_etalon: [
+            { title: "05.04.2026 Rəsmi Etalon", url: "https://dim.gov.az/CkImage/9_illik_05.04.26__1775461900.pdf" }
+          ],
+          community_pdfs: [
+            { title: "5 Aprel 2026 I Zona PDF", subject: "Ümumi", url: "https://www.scribd.com/document/1022768828/5-Aprel-2026-9cu-Sinif-Burax%C4%B1l%C4%B1%C5%9F-I-Zona" }
+          ]
+        },
+        {
+          id: "g9-2026-z2",
+          year: 2026,
+          zone: 2,
+          date: "2026-04-12",
+          label: "II zona — 12 aprel 2026",
+          official_etalon: [
+            { title: "12.04.2026 Rəsmi Etalon", url: "https://dim.gov.az/CkImage/9%20illik%2012.04.26__1776068705.pdf" }
+          ],
+          community_pdfs: [
+            { title: "12 Aprel 2026 Tam PDF", subject: "Ümumi", url: "https://www.scribd.com/document/1033328534/12-Aprel-2026-9-Cu-Sinif-Burax%C4%B1l%C4%B1%C5%9F-Imtahan%C4%B1-Tam-PDF" },
+            { title: "12 Aprel 2026 İngilis dili", subject: "İngilis dili", url: "https://www.scribd.com/document/1025255122/9-Cu-Sinif-Burax%C4%B1l%C4%B1%C5%9F-12-Aprel-2026-%C4%B0ngilis-Dili" },
+            { title: "12.04.2026 Ümumi", subject: "Ümumi", url: "https://www.scribd.com/document/1028191924/Di-m-9-Sinif-Buraxilis-12-04-26" }
+          ]
+        },
+        {
+          id: "g9-2026-z3",
+          year: 2026,
+          zone: 3,
+          date: "2026-04-26",
+          label: "III zona — 26 aprel 2026",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "26 Aprel 2026 III Zona (25 səh.)", subject: "Ümumi", url: "https://www.scribd.com/document/1039361418/9-Illik-Dim-Burax%C4%B1l%C4%B1%C5%9F-III-Zona-26-Aprel-2026" },
+            { title: "26 Aprel 2026 Tam PDF", subject: "Ümumi", url: "https://www.scribd.com/document/1035208090/26-Aprel-2026-9-Burax%C4%B1l%C4%B1%C5%9F" },
+            { title: "26 Aprel 2026 III Zona (Daima İrəli)", subject: "Ümumi", url: "https://www.scribd.com/document/1039953792/D%C4%B0M-26-Aprel-2026-IX-Burax%C4%B1l%C4%B1%C5%9F-III-Zona-Daima-Ir%C9%99li" }
+          ]
+        },
+        {
+          id: "g9-2025-z1",
+          year: 2025,
+          zone: 1,
+          date: "2025-04-13",
+          label: "I zona — 13 aprel 2025",
+          official_etalon: [
+            { title: "13.04.2025 Rəsmi Etalon", url: "https://dim.gov.az/CkImage/9_illik_1_eta__1744619536.pdf" }
+          ],
+          community_pdfs: [
+            { title: "13 Aprel 2025 Tam PDF", subject: "Ümumi", url: "https://www.scribd.com/document/939084640/13-Aprel-2025-9-Cu-Sinif-Burax%C4%B1l%C4%B1%C5%9F-Imtahan%C4%B1" },
+            { title: "13 Aprel 2025 Alternativ PDF", subject: "Ümumi", url: "https://www.scribd.com/document/851039973/DIM-9-SINIF-13-APREL-2025-BURAXILIS-SINAQ" }
+          ]
+        },
+        {
+          id: "g9-2025-z2",
+          year: 2025,
+          zone: 2,
+          date: "2025-04-20",
+          label: "II zona — 20 aprel 2025",
+          official_etalon: [
+            { title: "20.04.2025 Rəsmi Etalon", url: "https://dim.gov.az/CkImage/etalon_20_1745221880.pdf" }
+          ],
+          community_pdfs: [
+            { title: "20 Aprel 2025 II Zona PDF", subject: "Ümumi", url: "https://www.scribd.com/document/1015841690/D%C6%8FRS-OFFF%C4%B0CE-20-04-2025-D%C4%B0M-BURAXILI%C5%9E-%C4%B0MTAHANI-9-CU-S%C4%B0N%C4%B0F-2-C%C4%B0-ZONA" },
+            { title: "20 Aprel 2025 Riyaziyyat", subject: "Riyaziyyat", url: "https://www.scribd.com/document/1018364460/20-04-2025-9-Cu-Sinif-Burax%C4%B1l%C4%B1%C5%9F-Riyaziyyat" },
+            { title: "20 Aprel 2025 Yenilənmiş", subject: "Ümumi", url: "https://www.scribd.com/document/857085347/DIM-9-SINIF-20-APREL-2025-BURAXILIS-SINAQ-YEN%C4%B0LENM%C4%B0S" }
+          ]
+        },
+        {
+          id: "g9-2025-z3",
+          year: 2025,
+          zone: 3,
+          date: "2025-04-27",
+          label: "III zona — 27 aprel 2025",
+          official_etalon: [
+            { title: "27.04.2025 Rəsmi Etalon", url: "https://dim.gov.az/CkImage/9_4_etalon_1745820785.pdf" }
+          ],
+          community_pdfs: [
+            { title: "27 Aprel 2025 PDF", subject: "Ümumi", url: "https://www.scribd.com/document/863876188/Dim-9-Sinif-27-Aprel-2025-Buraxilis-Sinaq" }
+          ]
+        },
+        {
+          id: "g9-2024-z1",
+          year: 2024,
+          zone: 1,
+          date: "2024-03-17",
+          label: "I zona — 17 mart 2024",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "17 Mart 2024 Riyaziyyat", subject: "Riyaziyyat", url: "https://www.scribd.com/document/1010479070/17-Mart-2024-IX-Sinif-Burax%C4%B1l%C4%B1%C5%9F-Yaln%C4%B1z-Riyaziyyat" },
+            { title: "17 Mart 2024 Azərbaycan dili", subject: "Azərbaycan dili", url: "https://www.scribd.com/document/718435009/17-Mart-2024-Az%C9%99rbaycand-Dili-9-Cu-Sinif" },
+            { title: "2024 İngilis dili", subject: "İngilis dili", url: "https://www.scribd.com/document/1019433539/9-Sinif-2024" }
+          ]
+        },
+        {
+          id: "g9-2024-z2",
+          year: 2024,
+          zone: 2,
+          date: "2024-04-07",
+          label: "II zona — 7 aprel 2024",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "7 Aprel 2024 Təmiz PDF", subject: "Ümumi", url: "https://www.scribd.com/document/783676353/7-Aprel-2024-IX-Sinif-Burax%C4%B1l%C4%B1%C5%9F-%C4%B0mtahan%C4%B1-T%C9%99miz-PDF" },
+            { title: "İngilis dili toplu (17 mart + 7 aprel)", subject: "İngilis dili", url: "https://www.scribd.com/document/1034274058/9-Sinif-Ingilis-Dili-D%C4%B0M-Burax%C4%B1l%C4%B1%C5%9F-Imtahanlar%C4%B1" }
+          ]
+        },
+        {
+          id: "g9-2024-z3",
+          year: 2024,
+          zone: 3,
+          date: "2024-04-21",
+          label: "III zona — 21 aprel 2024",
+          official_etalon: [
+            { title: "21.04.2024 Rəsmi Etalon", url: "https://dim.gov.az/storage/iblock/85d/85d5a146cb5d077d598fec7f06df4094.pdf" }
+          ],
+          community_pdfs: [
+            { title: "21 Aprel 2024 Tam PDF", subject: "Ümumi", url: "https://www.scribd.com/document/814431518/D%C4%B0M-Burax%C4%B1l%C4%B1%C5%9F-%C4%B0mtahan%C4%B1-9-Cu-Sinif-21-04-2024" },
+            { title: "21 Aprel 2024 Alternativ", subject: "Ümumi", url: "https://ru.scribd.com/document/726286542/21-Aprel-2024-9-cu-sinif-burax%C4%B1l%C4%B1s" }
+          ]
+        },
+        {
+          id: "g9-2023-z1",
+          year: 2023,
+          zone: 1,
+          date: "2023-04-09",
+          label: "I zona — 9 aprel 2023",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "9 Aprel 2023 (3 fənn)", subject: "Ümumi", url: "https://www.scribd.com/document/807191787/09-04-2023-D%C4%B0M-Burax%C4%B1l%C4%B1%C5%9F-9-Cu-Sinif-3-F%C9%99nn" },
+            { title: "9 Aprel 2023 İngilis dili", subject: "İngilis dili", url: "https://www.scribd.com/document/841741559/9-aprel-2023-D%C4%B0M-Burax%C4%B1l%C4%B1%C5%9F-%C4%B0ngilis-dili-9-cu-sinif" }
+          ]
+        },
+        {
+          id: "g9-2023-z2",
+          year: 2023,
+          zone: 2,
+          date: "2023-04-16",
+          label: "II zona — 16 aprel 2023",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "16 Aprel 2023 (Az. dili + İngilis dili)", subject: "Azərbaycan dili, İngilis dili", url: "https://www.scribd.com/document/807191795/16-aprel-2023-D%C4%B0M-9-cu-sinif-Burax%C4%B1l%C4%B1%C5%9F-%C4%B0ngilis-dili-Az%C9%99rbaycan-1" },
+            { title: "16 Aprel 2023 İngilis dili", subject: "İngilis dili", url: "https://www.scribd.com/document/833878232/16-aprel-2023-D%C4%B0M-Burax%C4%B1l%C4%B1%C5%9F-%C4%B0ngilis-Dili-9-cu-sinif" }
+          ]
+        },
+        {
+          id: "g9-2023-z3",
+          year: 2023,
+          zone: 3,
+          date: "2023-04-30",
+          label: "III zona — 30 aprel 2023",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "30 Aprel 2023 Tam PDF", subject: "Ümumi", url: "https://pt.scribd.com/document/677731315/30-aprel-2023-9-cu-sinif-Burax%C4%B1l%C4%B1%C5%9F-%C4%B0mtahan%C4%B1" },
+            { title: "30 Aprel 2023 Ümumi PDF", subject: "Ümumi", url: "https://www.scribd.com/document/842379028/30-aprel-2023-IX-sinif-Burax%C4%B1l%C4%B1%C5%9F" },
+            { title: "30 Aprel 2023 Azərbaycan dili", subject: "Azərbaycan dili", url: "https://www.scribd.com/document/698998353/30-aprel-2023-9-cu-sinif-Burax%C4%B1l%C4%B1%C5%9F-Az%C9%99rbaycan-dili-2023-1" },
+            { title: "30 Aprel 2023 Riyaziyyat", subject: "Riyaziyyat", url: "https://www.scribd.com/document/677731312/30-aprel-2023-IX-sinif-Burax%C4%B1l%C4%B1%C5%9F-imtahan%C4%B1-Mustafayev-Vahid" }
+          ]
+        },
+        {
+          id: "g9-2022",
+          year: 2022,
+          zone: null,
+          date: "2022-04",
+          label: "16, 17, 23, 24, 30 aprel və 1 may 2022",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "16 Aprel 2022", subject: "Ümumi", url: "https://www.scribd.com/document/916758441/16-Aprel-2022-Burax%C4%B1l%C4%B1%C5%9F-9-Cu-Sinif-D%C4%B0M" },
+            { title: "17 Aprel 2022 (3 fənn)", subject: "Ümumi", url: "https://www.scribd.com/document/728419360/17-aprel-2022-9-cu-sinif-DI-M-Burax%C4%B1l%C4%B1s-I-mtahan%C4%B1-3-f%C9%99nn" },
+            { title: "Bütün günlər (İngilis dili)", subject: "İngilis dili", url: "https://www.scribd.com/document/717545701/9-CU-SINIF-DIM-BURAXILIS-SUALLARI-16" }
+          ]
+        },
+        {
+          id: "g9-2022-2024-bundle",
+          year: "2022-2024",
+          zone: null,
+          date: null,
+          label: "Çoxillik ümumi toplu (3 fənn)",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "9-cu sinif DİM Buraxılış (3 fənn, 2022–2024)", subject: "Ümumi", url: "https://www.scribd.com/document/795487245/9-cu-sinif-D%C4%B0M-Burax%C4%B1l%C4%B1%C5%9F-3-f%C9%99nn-2022-2024" }
+          ]
+        },
+        {
+          id: "g9-2019-2023-bundle",
+          year: "2019-2023",
+          zone: null,
+          date: null,
+          label: "Çoxillik ümumi toplu (2019–2023)",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "DİM 9-cu sinif Buraxılış İmtahanları (2019–2023)", subject: "Ümumi", url: "https://www.scribd.com/document/697681570/D%C4%B0M-9-Cu-Sinif-Burax%C4%B1l%C4%B1%C5%9F-Imtahanlar%C4%B1-2019-2023" },
+            { title: "09.06.2019 Buraxılış", subject: "Ümumi", url: "https://www.scribd.com/document/1022768833/9-Burax%C4%B1l%C4%B1%C5%9F-09-06-2019" }
+          ]
+        },
+        {
+          id: "g9-2015-2018",
+          year: "2015-2018",
+          zone: null,
+          date: null,
+          label: "Köhnə / 2 mərhələli format",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "2015 IX sinif Buraxılış №2", subject: "Ümumi", url: "https://www.scribd.com/document/1002619572/Burax%C4%B1l%C4%B1s-imtahan%C4%B1-2-2015" },
+            { title: "2017 II mərhələ Riyaziyyat (bloq arxivi)", subject: "Riyaziyyat", url: "http://hg-riyaziyyat-alemi.blogspot.com/p/fayllar.html" }
+          ]
+        }
+      ],
+      grade_11_buraxilis: [
+        {
+          id: "g11-2026-z1",
+          year: 2026,
+          zone: 1,
+          date: "2026-03-09",
+          label: "I zona — 9 mart 2026",
+          official_etalon: [
+            { title: "09.03.2026 Rəsmi Etalon", url: "https://dim.gov.az/CkImage/2026_11_1__1773051441.pdf" }
+          ],
+          community_pdfs: [
+            { title: "9 Mart 2026 Bütün sualların izahı", subject: "Ümumi", url: "https://www.scribd.com/document/1010689606/9-Mart-2026-11-Ci-Sinif-Burax%C4%B1l%C4%B1%C5%9F-Butun-Suallar%C4%B1n-Izah%C4%B1" },
+            { title: "9 Mart 2026 Riyaziyyat", subject: "Riyaziyyat", url: "https://www.scribd.com/document/1009758067/9-Mart-2026-11-Ci-Sinif-Burax%C4%B1l%C4%B1%C5%9F-Ancaq-Riyaziyyat" },
+            { title: "9 Mart 2026 İngilis dili", subject: "İngilis dili", url: "https://www.scribd.com/document/1024202600/9-Mart-2026-11-Ci-Sinif-Burax%C4%B1l%C4%B1%C5%9F-Imtahan-Suallar%C4%B1-%C4%B0ngilis-Dili" }
+          ]
+        },
+        {
+          id: "g11-2026-z2",
+          year: 2026,
+          zone: 2,
+          date: "2026-03-15",
+          label: "II zona — 15 mart 2026",
+          official_etalon: [
+            { title: "15.03.2026 Rəsmi Etalon", url: "https://dim.gov.az/CkImage/15%20mart_buraxilis_etalon_1773569752.pdf" }
+          ],
+          community_pdfs: [
+            { title: "15 Mart 2026 Hər bir sualın izahı", subject: "Ümumi", url: "https://www.scribd.com/document/1014779116/15-Mart-2026-11-Ci-Sinif-Burax%C4%B1l%C4%B1%C5%9F-H%C9%99r-Bir-Sual%C4%B1n-Izah%C4%B1" },
+            { title: "15 Mart 2026 Riyaziyyat təmiz PDF", subject: "Riyaziyyat", url: "https://www.scribd.com/document/1014778729/15-Mart-2026-11-Ci-Sinif-Burax%C4%B1l%C4%B1%C5%9F-T%C9%99miz-PDF-Riyaziyyat" },
+            { title: "15 Mart 2026 Etalon", subject: "Etalon", url: "https://www.scribd.com/document/1014779105/15-Mart-2026-XI-Sinif-Buraxilis-Etalon" }
+          ]
+        },
+        {
+          id: "g11-2026-z3",
+          year: 2026,
+          zone: 3,
+          date: "2026-04-19",
+          label: "III zona (Məzun / Eksternat / Naxçıvan MR) — 19 aprel 2026",
+          official_etalon: [
+            { title: "19.04.2026 Rəsmi Etalon", url: "https://dim.gov.az/CkImage/19_aprel_buraxilish_X_1776592952.pdf" }
+          ],
+          community_pdfs: [
+            { title: "19 Aprel 2026 Məzun PDF", subject: "Ümumi", url: "https://www.scribd.com/document/1029536095/11-Ci-Sinif-M%C9%99zun-Imtahan%C4%B1-19-Aprel-2026" },
+            { title: "19 Aprel 2026 Riyaziyyat", subject: "Riyaziyyat", url: "https://www.scribd.com/document/1029536394/D%C4%B0M-M%C9%99zun-Burax%C4%B1l%C4%B1%C5%9F-19-04-2026-Math-irahova" }
+          ]
+        },
+        {
+          id: "g11-2025-z1",
+          year: 2025,
+          zone: 1,
+          date: "2025-03-02",
+          label: "I zona — 2 mart 2025",
+          official_etalon: [
+            { title: "02.03.2025 Rəsmi Etalon", url: "https://dim.gov.az/CkImage/eta_11_1__1740979950.pdf" },
+            { title: "02.03.2025 Rəsmi İzah", url: "https://dim.gov.az/CkImage/buraxilish_2_03_25_1740979917.pdf" }
+          ],
+          community_pdfs: [
+            { title: "2 Mart 2025 Bütün fənlər təmiz PDF", subject: "Ümumi", url: "https://www.scribd.com/document/966306300/2-mart-2025-burax%C4%B1l%C4%B1s-t%C9%99miz-PDF-bu-tu-n-f%C9%99nl%C9%99r-1" },
+            { title: "2 Mart 2025 (3 fənn)", subject: "Ümumi", url: "https://www.scribd.com/document/840549726/2-Mart-2025-Burax%C4%B1l%C4%B1%C5%9F-3-F%C9%99nn" },
+            { title: "2 Mart 2025 Riyaziyyat", subject: "Riyaziyyat", url: "https://www.scribd.com/document/859851342/2-mart-2025-burax%C4%B1l%C4%B1s-riyaziyyat-suallar-2" }
+          ]
+        },
+        {
+          id: "g11-2025-z2",
+          year: 2025,
+          zone: 2,
+          date: "2025-03-09",
+          label: "II zona — 9 mart 2025",
+          official_etalon: [
+            { title: "09.03.2025 Rəsmi Etalon", url: "https://dim.gov.az/CkImage/etalon-9_mart_1741582229.pdf" }
+          ],
+          community_pdfs: [
+            { title: "9 Mart 2025 PDF", subject: "Ümumi", url: "https://www.scribd.com/document/1008588884/9-Mart-2025-11-Ci-Sinif-Burax%C4%B1l%C4%B1%C5%9F" },
+            { title: "9 Mart 2025 Alternativ", subject: "Ümumi", url: "https://www.scribd.com/document/839122725/9-Mart-2025-DIM" }
+          ]
+        },
+        {
+          id: "g11-2025-z3",
+          year: 2025,
+          zone: 3,
+          date: "2025-04-06",
+          label: "III zona (Məzun / Eksternat) — 6 aprel 2025",
+          official_etalon: [
+            { title: "06.04.2025 Rəsmi İzah", url: "https://dim.gov.az/CkImage/6_aprel_izah_r_1744003506.pdf" }
+          ],
+          community_pdfs: [
+            { title: "6 Aprel 2025 Məzun PDF", subject: "Ümumi", url: "https://www.scribd.com/document/847120346/6-aprel-2025-ci-M%C9%99zun-Burax%C4%B1l%C4%B1s-I-mtahan%C4%B1" },
+            { title: "6 Aprel 2025 Təmiz PDF", subject: "Ümumi", url: "https://www.scribd.com/document/1024498428/6-aprel-m%C9%99zun-burax%C4%B1l%C4%B1%C5%9F-t%C9%99miz-pdf-2025" }
+          ]
+        },
+        {
+          id: "g11-2025-all",
+          year: 2025,
+          zone: null,
+          date: null,
+          label: "2025 Bütün zonalar (Toplu)",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "2025 Suallar və İzahlar Toplu", subject: "Ümumi", url: "https://www.scribd.com/document/1006236302/11-Ci-Sinif-Burax%C4%B1l%C4%B1%C5%9F-%C4%B0mtahan%C4%B1-Suallar%C4%B1-V%C9%99-%C4%B0zahlar%C4%B1-2025-Ci-Il" },
+            { title: "2025 XI sinif buraxılışlar", subject: "Ümumi", url: "https://www.scribd.com/document/962327079/2025-Ci-Ild%C9%99-XI-Sinifl%C9%99r-Ucun-Kecirilmi%C5%9F-Burax%C4%B1l%C4%B1%C5%9F-Imtahanlar%C4%B1" }
+          ]
+        },
+        {
+          id: "g11-2024-z1",
+          year: 2024,
+          zone: 1,
+          date: "2024-03-03",
+          label: "I zona — 3 mart 2024",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "3 Mart 2024 Tam PDF", subject: "Ümumi", url: "https://www.scribd.com/document/711061215/D%C4%B0M-Burax%C4%B1l%C4%B1%C5%9F-2024-3-Mart" }
+          ]
+        },
+        {
+          id: "g11-2024-z2",
+          year: 2024,
+          zone: 2,
+          date: "2024-03-10",
+          label: "II zona — 10 mart 2024",
+          official_etalon: [
+            { title: "10.03.2024 Rəsmi Etalon", url: "https://dim.gov.az/storage/iblock/0bd/0bd49495b57714b629b7d0351ef9321c.pdf" }
+          ],
+          community_pdfs: [
+            { title: "10 Mart 2024 Tam PDF", subject: "Ümumi", url: "https://www.scribd.com/document/1008154471/D%C4%B0M-10-Mart-2024-11-Ci-Sinif-Burax%C4%B1l%C4%B1%C5%9F-%C4%B0mtahan%C4%B1" },
+            { title: "10 Mart 2024 Riyaziyyat təmiz PDF", subject: "Riyaziyyat", url: "https://www.scribd.com/document/718737127/10-Mart-2024-XI-Sinif-Burax%C4%B1l%C4%B1%C5%9F-Imtahan%C4%B1-T%C9%99miz-PDF-Yaln%C4%B1z-Riyaziyyat" }
+          ]
+        },
+        {
+          id: "g11-2024-z3",
+          year: 2024,
+          zone: 3,
+          date: "2024-04-14",
+          label: "III zona (Məzun) — 14 aprel 2024",
+          official_etalon: [
+            { title: "14.04.2024 Rəsmi Etalon", url: "https://dim.gov.az/storage/iblock/2ef/2ef745325205cba85e0c02b862f160d5.pdf" }
+          ],
+          community_pdfs: [
+            { title: "14 Aprel 2024 Tam PDF", subject: "Ümumi", url: "https://www.scribd.com/document/835943435/DIM-BURAXILIS-11-SINIF-14-APREL-2024" },
+            { title: "14 Aprel 2024 Məzun buraxılış", subject: "Ümumi", url: "https://www.scribd.com/document/1017134980/14-aprel-2024-m%C9%99zun-DI-M-burax%C4%B1l%C4%B1s-imtahan%C4%B1-1-1" },
+            { title: "14 Aprel 2024 Məzun Alternativ", subject: "Ümumi", url: "https://www.scribd.com/document/844479583/14-aprel-2024-burax%C4%B1l%C4%B1%C5%9F-m%C9%99zun-250330-104934" }
+          ]
+        },
+        {
+          id: "g11-2023-z1",
+          year: 2023,
+          zone: 1,
+          date: "2023-03-05",
+          label: "I zona — 5 mart 2023",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "5 Mart 2023 Tam PDF", subject: "Ümumi", url: "https://www.scribd.com/document/1020498991/5-Mart-2023-D%C4%B0M-Burax%C4%B1l%C4%B1%C5%9F-11-Sinifpdf" },
+            { title: "5 Mart 2023 Suallar", subject: "Ümumi", url: "https://www.scribd.com/document/996206428/XI-Sinif-Burax%C4%B1l%C4%B1%C5%9F-5-Mart-2023-Suallar" }
+          ]
+        },
+        {
+          id: "g11-2023-z2",
+          year: 2023,
+          zone: 2,
+          date: "2023-03-12",
+          label: "II zona — 12 mart 2023",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "12 Mart 2023 İzah və Cavablar", subject: "Ümumi", url: "https://www.scribd.com/document/903051231/12-Mart-2023-Burax%C4%B1l%C4%B1%C5%9F-Imtahan%C4%B1-11-Ci-Sinif-Izah-V%C9%99-Cavablar%C4%B1-1" },
+            { title: "12 Mart 2023 Tam PDF", subject: "Ümumi", url: "https://www.scribd.com/document/1010496097/12-Mart-2023-11-Illik-D%C4%B0M-Burax%C4%B1l%C4%B1%C5%9F-Imtahan%C4%B1" }
+          ]
+        },
+        {
+          id: "g11-2023-z3",
+          year: 2023,
+          zone: 3,
+          date: "2023-04-02",
+          label: "III zona (Məzun) — 2 aprel 2023",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "2 Aprel 2023 Məzun PDF", subject: "Ümumi", url: "https://www.scribd.com/document/830422757/Buraxilis-Mezun-2-Aprel-2023" }
+          ]
+        },
+        {
+          id: "g11-2022",
+          year: 2022,
+          zone: null,
+          date: "2022-03",
+          label: "5, 6, 12, 13 mart 2022 (5 zona)",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "12 və 13 Mart 2022", subject: "Ümumi", url: "https://www.scribd.com/document/979182401/2022-Ci-Il-12-V%C9%99-13-Mart-Burax%C4%B1l%C4%B1%C5%9F-11-Sinif" },
+            { title: "12 Mart 2022", subject: "Ümumi", url: "https://www.scribd.com/document/997389787/12-mart-2022-dim-burax%C4%B1l%C4%B1%C5%9F-11-sinif" },
+            { title: "13 Mart 2022", subject: "Ümumi", url: "https://www.scribd.com/document/991203081/13-mart-2022-D%C4%B0M-Burax%C4%B1l%C4%B1%C5%9F-11-ci-sinif" }
+          ]
+        },
+        {
+          id: "g11-2020-2021",
+          year: "2020-2021",
+          zone: null,
+          date: null,
+          label: "Pandemiya dövrü (8 zona)",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "2020–2023 Toplu", subject: "Ümumi", url: "https://www.scribd.com/document/831596492/11-Ci-Sinif-D%C4%B0M-Burax%C4%B1l%C4%B1%C5%9F-Imtahanlar%C4%B1-2020-2023" },
+            { title: "29.04.2021 Buraxılış", subject: "Ümumi", url: "https://www.scribd.com/document/645452678/29-04-2021-DIM-XI-sinif-buraxilis-imtaha" },
+            { title: "24.06.2020 Buraxılış", subject: "Ümumi", url: "https://www.scribd.com/document/505243050/Burax%C4%B1l%C4%B1%C5%9F-imtahan%C4%B1-2020-2-sinif-11" },
+            { title: "24.07.2020 Buraxılış", subject: "Ümumi", url: "https://www.scribd.com/document/631701794/burax%C4%B1l%C4%B1%C5%9Flar-%C9%99sas-pdf" }
+          ]
+        },
+        {
+          id: "g11-2019-2025-bundles",
+          year: "2019-2025",
+          zone: null,
+          date: null,
+          label: "Çoxillik toplular (bütün zonalar)",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "2019–2025 Buraxılışlar", subject: "Ümumi", url: "https://www.scribd.com/document/999246206/11-Sinif-2019-2025-Burax%C4%B1l%C4%B1%C5%9F-Imtahanlar%C4%B1-2" },
+            { title: "2019–2024 Buraxılışlar", subject: "Ümumi", url: "https://www.scribd.com/document/944244417/2019-2024-Burax%C4%B1l%C4%B1s-imtahanlar%C4%B1-11-ci-sinif" },
+            { title: "2020–2024 Yenilənmiş Versiya", subject: "Ümumi", url: "https://www.scribd.com/document/819112005/11-Ci-Sinif-Burax%C4%B1l%C4%B1%C5%9F-Imtahan%C4%B1-2020-2024-Yenil%C9%99nmi%C5%9F-Versiya" },
+            { title: "2019–2023 Riyaziyyat", subject: "Riyaziyyat", url: "https://www.scribd.com/document/789740842/D%C4%B0M-Burax%C4%B1l%C4%B1%C5%9F-2019-2023-Riyaziyyat-11-Ci-Sinif" },
+            { title: "2022–2024 Buraxılışlar", subject: "Ümumi", url: "https://www.scribd.com/document/990693111/D%C4%B0M-Burax%C4%B1l%C4%B1%C5%9F-%C4%B0mtahanlar%C4%B1-2022-2024" }
+          ]
+        }
+      ],
+      grade_11_blok: [
+        {
+          id: "blok-2026-c1",
+          year: 2026,
+          attempt: 1,
+          dates: "24 may (II–III qrup), 7 iyun (I–IV qrup)",
+          official_etalon: [
+            { title: "24.05.2026 II–III qrup etalon", group: "II-III", url: "https://dim.gov.az/CkImage/ETA_II_III_qrup_26_I_1779613446.pdf" },
+            { title: "24.05.2026 III qrup Az. dili izah", group: "III", url: "https://dim.gov.az/CkImage/3_qrup_az_1779613253.pdf" },
+            { title: "07.06.2026 I–IV qrup etalon", group: "I-IV", url: "https://dim.gov.az/CkImage/1_4_cogr_x_1780824939.pdf" }
+          ],
+          community_pdfs: [
+            { title: "I qrup RK/Rİ (7 iyun)", group: "I", subject: "RK və Rİ fənləri", url: "https://www.scribd.com/document/1056275126/i-Qrup-7-i-yun-2026-Q%C9%99bul-i-C%C9%99hd-Rk-V%C9%99-Ri-F%C9%99nl%C9%99ri" },
+            { title: "II qrup bütün fənlər (24 may)", group: "II", subject: "Bütün fənlər", url: "https://www.scribd.com/document/1045134107/Di-m-II-Qrup-T%C9%99mi-z-i-C%C9%99hd-24-May-2026-Butun-F%C9%99nl%C9%99r" },
+            { title: "II qrup etalonla (24 may)", group: "II", subject: "Bütün fənlər", url: "https://www.scribd.com/document/1046581445/Di-m-II-Qrup-T%C9%99mi-z-i-C%C9%99hd-24-May-2026-Butun-F%C9%99nl%C9%99r-1" },
+            { title: "III qrup DT (24 may)", group: "III", subject: "DT altqrupu", url: "https://www.scribd.com/document/1046581463/D%C4%B0M-24-May-2026-III-Qrup-DT-Altqrup-Blok-Imtahan%C4%B1-Daima-Ir%C9%99li" },
+            { title: "IV qrup izahla (7 iyun)", group: "IV", subject: "Bütün fənlər", url: "https://www.scribd.com/document/1056699813/4-Qrup-Di-m-Q%C9%99bul-7-i-yun-2026-i-C%C9%99hd-T%C9%99mi-z-011622" }
+          ]
+        },
+        {
+          id: "blok-2026-c2",
+          year: 2026,
+          attempt: 2,
+          dates: "5 iyul (II–III qrup), 12 iyul (I–IV qrup + Coğrafiya)",
+          official_etalon: [
+            { title: "05.07.2026 III qrup Az. dili izah", group: "III", url: "https://dim.gov.az/CkImage/3_qrup_az_1783411997.pdf" },
+            { title: "12.07.2026 DT/TC Coğrafiya izah", group: "III", url: "https://dim.gov.az/CkImage/Co%C4%9Frafiya_internet_1783846601.pdf" }
+          ],
+          community_pdfs: [
+            { title: "I qrup (12 iyul)", group: "I", subject: "Bütün fənlər", url: "https://www.scribd.com/document/1063834152/dim-2-s-ans-I-qrup-12-iyul-2026-q%C9%99bul" },
+            { title: "II qrup Riyaziyyat (5 iyul)", group: "II", subject: "Riyaziyyat", url: "https://www.scribd.com/document/1063834481/DI-M-II-QRUP-II-C%C6%8FHD-RI-YAZI-YYAT-5-I-YUL-2026" },
+            { title: "II qrup Coğrafiya (5 iyul)", group: "II", subject: "Coğrafiya", url: "https://www.scribd.com/document/1063834348/DI-M-II-qrup-II-c%C9%99hd-cog-rafiya-suallar%C4%B1-05-07-2026-pdfclubb" },
+            { title: "III qrup bütün fənlər (5 iyul)", group: "III", subject: "Bütün fənlər", url: "https://www.scribd.com/document/1060315648/05-07-2026-Blok-%C4%B0mtahan%C4%B1-3-Cu-Qrup-Butun-F%C9%99nl%C9%99r" },
+            { title: "IV qrup (12 iyul)", group: "IV", subject: "Bütün fənlər", url: "https://www.scribd.com/document/1062342059/4-cu-qrup-1783846566" }
+          ]
+        },
+        {
+          id: "blok-2025-c1",
+          year: 2025,
+          attempt: 1,
+          dates: "25 may (II–III qrup), 1 iyun (I–IV qrup)",
+          official_etalon: [
+            { title: "25.05.2025 II–III qrup etalon", group: "II-III", url: "https://dim.gov.az/CkImage/3_2_1_x_1748239634.pdf" },
+            { title: "01.06.2025 I–IV qrup etalon", group: "I-IV", url: "https://dim.gov.az/CkImage/1_4_coq_eta_1%20iyun__1748769750.pdf" }
+          ],
+          community_pdfs: [
+            { title: "I qrup RK–Rİ (1 iyun)", group: "I", subject: "RK və Rİ", url: "https://www.scribd.com/document/924182476/1-Iyun-I-Qrup-I-%C5%9Eans-Q%C9%99bul-2025-RK-R%C4%B0-Cavablar%C4%B1" },
+            { title: "II qrup (25 may)", group: "II", subject: "Bütün fənlər", url: "https://www.scribd.com/document/888983638/D%C4%B0M-2025-25-May-II-Qrup" },
+            { title: "III qrup (2025)", group: "III", subject: "Bütün fənlər", url: "https://www.scribd.com/document/870821787/Blok-Imtahani-2025-III-Qrup-1" },
+            { title: "IV qrup (1 iyun)", group: "IV", subject: "Bütün fənlər", url: "https://www.scribd.com/document/873947302/4-cu-qrup-D%C4%B0M-I-%C5%9Fans-1-iyun-2025-Umumi-Cavablar" }
+          ]
+        },
+        {
+          id: "blok-2025-c2",
+          year: 2025,
+          attempt: 2,
+          dates: "6 iyul (II–III qrup), 13 iyul (I–IV qrup)",
+          official_etalon: [
+            { title: "06.07.2025 II–III qrup etalon", group: "II-III", url: "https://dim.gov.az/CkImage/2_3%20qrup_2025_2_X_1751793180_1751887430.pdf" },
+            { title: "13.07.2025 I–IV qrup etalon", group: "I-IV", url: "https://dim.gov.az/CkImage/Eta_2025_14_2_x_1752398449_1752477059.pdf" }
+          ],
+          community_pdfs: [
+            { title: "I qrup izah və meyarlar (13 iyul)", group: "I", subject: "Bütün fənlər", url: "https://www.scribd.com/document/888950751/13-Iyul-2025-D%C4%B0M-Meyarlar-Butun-Suallar%C4%B1n-Izah%C4%B1" },
+            { title: "I qrup Riyaziyyat (13 iyul)", group: "I", subject: "Riyaziyyat", url: "https://www.scribd.com/document/889359944/13-Iyul-2025-I-Qrup-Riyaziyyat" },
+            { title: "I–II qrup Riyaziyyat (2025 toplu)", group: "I-II", subject: "Riyaziyyat", url: "https://www.scribd.com/document/948678628/Blok-Imtahanlar%C4%B1-2025-I-V%C9%99-II-Qrup-Riyaziyyat" }
+          ]
+        },
+        {
+          id: "blok-2024",
+          year: 2024,
+          attempt: "1-2",
+          dates: "I cəhd: 26 may, 2 iyun; II cəhd: 7, 14 iyul",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "I qrup (2 iyun)", group: "I", subject: "Bütün fənlər", url: "https://www.scribd.com/document/1036472753/2024-DIM-I-Qrup-Q%C9%99bul-2-Iyun" },
+            { title: "II qrup (26 may)", group: "II", subject: "Bütün fənlər", url: "https://www.scribd.com/document/859332637/D%C4%B0M-BLOK-II-Qrup-26-may-2024-1-ci-imtahan" },
+            { title: "III qrup Tarix", group: "III", subject: "Tarix", url: "https://www.scribd.com/document/858509039/Di-m-Blok-i-mtahani-2024-Tarix-Suallar%C4%B1-1-1" },
+            { title: "IV qrup I cəhd (2 iyun)", group: "IV", subject: "Bütün fənlər", url: "https://www.scribd.com/document/748368552/D%C4%B0M-IV-Qrup-Q%C9%99bul-2-Iyun-2024-I-C%C9%99hd" },
+            { title: "IV qrup II cəhd (14 iyul)", group: "IV", subject: "Bütün fənlər", url: "https://www.scribd.com/document/838450880/D%C4%B0M-II-%C5%9Fans-IV-qrup-14-iyul-2024-250312-155512" }
+          ]
+        },
+        {
+          id: "blok-2023",
+          year: 2023,
+          attempt: "1-2",
+          dates: "I cəhd: 20–21 may, 3–4 iyun; II cəhd: 8–9, 22 iyul",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "I qrup blok", group: "I", subject: "Bütün fənlər", url: "https://www.scribd.com/document/858760608/blok-2023-1-ci-qrup-1a" },
+            { title: "I qrup İnformatika (22 iyul)", group: "I", subject: "İnformatika", url: "https://www.scribd.com/document/747054083/22-%C4%B0yul-2023-%C4%B0nformatika-Q%C9%99bul-%C4%B0mtahan%C4%B1-1-ci-qrup" },
+            { title: "II qrup (9 iyul)", group: "II", subject: "Bütün fənlər", url: "https://fr.scribd.com/document/689030021/D%C4%B0M-2023-II-Qrup-9iyul" },
+            { title: "IV qrup I cəhd", group: "IV", subject: "Bütün fənlər", url: "https://www.scribd.com/document/962504611/D%C4%B0M-4-cu-qrup-q%C9%99bul-I-c%C9%99hd-2023-250926-141457" }
+          ]
+        },
+        {
+          id: "blok-2022",
+          year: 2022,
+          attempt: "1-2",
+          dates: "Yaz və yay sessiyaları (5 iyun, 21 iyul və s.)",
+          official_etalon: [],
+          community_pdfs: [
+            { title: "II qrup yaz qəbulu", group: "II", subject: "Bütün fənlər", url: "https://www.scribd.com/document/660487728/D%C4%B0M-2022-II-QRUP-YAZ-Q%C6%8FBUL-%C4%B0MTAHI" },
+            { title: "IV qrup (5 iyun)", group: "IV", subject: "Bütün fənlər", url: "https://www.scribd.com/document/766220051/D%C4%B0M-Q%C9%99bul-05-Iyun-2022-IV-Qrup-C-Variant%C4%B1" },
+            { title: "IV qrup (21 iyul)", group: "IV", subject: "Bütün fənlər", url: "https://es.scribd.com/document/1029713051/D%C4%B0M-IV-Qrup-Q%C9%99bul-21-Iyul-2022-C-Variant%C4%B1" }
+          ]
+        }
+      ],
+      blok_multi_year_bundles: [
+        { id: "bundle-1", subject: "I qrup (3 fənn birlikdə)", group: "I", years: "2016-2025", title: "I Qrup Qəbulları (2016–2025, 3 fənn)", url: "https://www.scribd.com/document/911432191/I-Qrup-Q%C9%99bullar%C4%B1-2016-2025-3-F%C9%99nn-Birlikd%C9%99-Physicstes" },
+        { id: "bundle-2", subject: "Fizika", group: "I-IV", years: "2009-2025", title: "Fizika 2009–2025 Bütün Qəbullar", url: "https://www.scribd.com/document/975754789/2009-2025-Fizika-Butun-Q%C9%99bullar%C4%B1-Dim-S%C4%B1naqlar-25-251003-114300-4" },
+        { id: "bundle-3", subject: "Fizika", group: "I-IV", years: "2013-2022", title: "Fizika 2013–2022 Bütün Qəbullar", url: "https://www.scribd.com/document/644984595/2013-2022-Fizika-butun-q%C9%99bullar-pdf" },
+        { id: "bundle-4", subject: "Kimya", group: "I-IV", years: "2008-2025", title: "Kimya 2008–2025 Bütün Qəbullar (Cavabsız)", url: "https://www.scribd.com/document/1018920206/Ki-mya-Q%C9%99bullar-2008-2025-Cavabsiz" },
+        { id: "bundle-5", subject: "Kimya", group: "IV", years: "2008-2022", title: "Kimya IV Qrup 2008–2022", url: "https://www.scribd.com/document/998390371/Kimya-IV-Qrup-bu-tu-n-q%C9%99bullar-2008-2022" },
+        { id: "bundle-6", subject: "Kimya", group: "I", years: "2021", title: "27.07.2021 I Qrup Kimya", url: "https://www.scribd.com/document/833098750/D%C4%B0M-Q%C9%99bul-%C4%B0mtahan%C4%B1-I-qrup-Kimya-27-07-2021" },
+        { id: "bundle-7", subject: "Riyaziyyat", group: "I-II", years: "2004-2022", title: "Riyaziyyat I–II Qrup Bütün Qəbullar (2004–2022)", url: "https://www.scribd.com/document/722468605/Riyaziyyat-I-II-Qrup-Butun-Q%C9%99bullar-2004-2022" },
+        { id: "bundle-8", subject: "Riyaziyyat", group: "I-II", years: "multi", title: "Riyaziyyat Bütün Qəbullar", url: "https://www.scribd.com/document/740641869/Riyaziyyat-Butun-Q%C9%99bullar" },
+        { id: "bundle-9", subject: "Biologiya", group: "IV", years: "2008-2022", title: "Biologiya Bütün Qəbullar (2008–2022)", url: "https://www.scribd.com/document/705414346/Biologiya-Butun-Q%C9%99bullar-2008-2022-Samiraliyeva1" },
+        { id: "bundle-10", subject: "Coğrafiya", group: "II", years: "2010-2022", title: "Coğrafiya II Qrup Bütün Qəbullar (2010–2022)", url: "https://www.scribd.com/document/851245172/Co%C4%9Frafiya-II-Qrup-Butun-Q%C9%99bullar-2010-2022" },
+        { id: "bundle-11", subject: "Ümumi", group: "I-IV", years: "2020", title: "2020 I–IV Qrup Qəbul", url: "https://www.scribd.com/document/762677416/2020-q%C9%99bul-imtahani-l-v%C9%99-lV-qrup-1" },
+        { id: "bundle-12", subject: "Ümumi", group: "I", years: "2020", title: "28.08.2020 I Qrup Qəbul", url: "https://www.scribd.com/document/757188117/Q%C9%99bul-28-08-2020-1-ci-qrup" },
+        { id: "bundle-13", subject: "Etalon", group: "multi", years: "2019", title: "23.06.2019 Qəbul Etalonu", url: "https://www.scribd.com/document/740982786/d03e27845e6dcf744edfac135d7f3e42" },
+        { id: "bundle-14", subject: "Ümumi", group: "IV", years: "2018", title: "2018 IV Qrup Qəbul", url: "https://www.scribd.com/document/752036354/Q%C9%99bul-A-C-2018-I" },
+        { id: "bundle-15", subject: "Etalon", group: "II-III", years: "2016", title: "23.07.2016 II–III Qrup Etalon", url: "https://www.scribd.com/document/616571177/qebul-2016-cavab" }
+      ]
+    };
+
+    // ==================== STATE ====================
+    let currentRawData = DEFAULT_ARCHIVE_DATA;
+    let rootNode = null;
+    let nodeMap = new Map(); // id -> node
+    let allFiles = [];
+
+    let currentFolderId = "root";
+    let selectedNodeId = "root";
+    let historyStack = ["root"];
+    let historyIndex = 0;
+
+    let viewMode = "list"; // "list" | "grid"
+    let activeFilter = "all"; // "all" | "official" | "community" | "audio"
+    let searchQuery = "";
+    let expandedFolders = new Set(["root", "cat-9", "cat-11", "cat-blok", "cat-bundles", "cat-official"]);
+
+    // ==================== HELPERS ====================
+    function getDomain(url) {
+      try {
+        return new URL(url).hostname.replace(/^www\./, "");
+      } catch {
+        return "web";
+      }
+    }
+
+    function zoneRoman(z) {
+      if (z === 1) return "I Zona";
+      if (z === 2) return "II Zona";
+      if (z === 3) return "III Zona";
+      return `${z}-ci Zona`;
+    }
+
+    function createFolder(id, name, parentId, meta = {}) {
+      const node = {
+        id,
+        type: "folder",
+        name,
+        parentId,
+        children: [],
+        meta,
+        stats: { subfolders: 0, files: 0, official: 0 }
+      };
+      nodeMap.set(id, node);
+      return node;
+    }
+
+    function createFile(id, name, parentId, fileData) {
+      const node = {
+        id,
+        type: "file",
+        name,
+        parentId,
+        ...fileData
+      };
+      nodeMap.set(id, node);
+      allFiles.push(node);
+      return node;
+    }
+
+    function getVirtualPath(node) {
+      const parts = [];
+      let curr = node;
+      while (curr) {
+        parts.unshift(curr.name);
+        curr = curr.parentId ? nodeMap.get(curr.parentId) : null;
+      }
+      return parts.join(" / ");
+    }
+
+    function computeStats(node) {
+      if (node.type === "file") {
+        return {
+          subfolders: 0,
+          files: 1,
+          official: node.badgeType === "official" ? 1 : 0
+        };
+      }
+      let subfolders = 0;
+      let files = 0;
+      let official = 0;
+      for (const child of node.children) {
+        if (child.type === "folder") {
+          subfolders += 1;
+          const s = computeStats(child);
+          subfolders += s.subfolders;
+          files += s.files;
+          official += s.official;
+        } else {
+          files += 1;
+          if (child.badgeType === "official") official += 1;
+        }
+      }
+      node.stats = { subfolders, files, official };
+      return node.stats;
+    }
+
+    /**
+     * Build the full virtual File Explorer tree from the JSON dataset
+     */
+    function buildTree(data) {
+      nodeMap.clear();
+      allFiles = [];
+      let fileSeq = 1;
+
+      const root = createFolder("root", "DİM Arxiv (2015–2026)", null, {
+        category: "Ümumi Arxiv",
+        description: "2015–2026 tədris illəri üzrə DİM 9-cu sinif, 11-ci sinif buraxılış, blok imtahanları və rəsmi mənbələr."
+      });
+
+      // 1. 9-cu sinif Buraxılış
+      const cat9 = createFolder("cat-9", "9-cu sinif Buraxılış", "root", { category: "9-cu sinif Buraxılış" });
+      root.children.push(cat9);
+      const g9Years = new Map();
+
+      (data.grade_9_buraxilis || []).forEach((item) => {
+        const yKey = String(item.year);
+        let yFolder = g9Years.get(yKey);
+        if (!yFolder) {
+          yFolder = createFolder(`g9-y-${yKey}`, yKey, cat9.id, { category: "9-cu sinif Buraxılış", year: yKey });
+          g9Years.set(yKey, yFolder);
+          cat9.children.push(yFolder);
+        }
+
+        let targetFolder = yFolder;
+        if (item.zone) {
+          const zName = zoneRoman(item.zone);
+          const zId = `${yFolder.id}-z${item.zone}`;
+          targetFolder = createFolder(zId, zName, yFolder.id, {
+            category: "9-cu sinif Buraxılış",
+            year: yKey,
+            zone: zName,
+            date: item.date || item.label
+          });
+          yFolder.children.push(targetFolder);
+        }
+
+        (item.official_etalon || []).forEach((et) => {
+          targetFolder.children.push(createFile(`f-${fileSeq++}`, et.title, targetFolder.id, {
+            url: et.url,
+            badgeType: "official",
+            category: "9-cu sinif Buraxılış",
+            year: yKey,
+            date: item.date || "—",
+            zone: item.zone ? zoneRoman(item.zone) : "Ümumi",
+            subject: "Rəsmi Etalon / İzah",
+            group: "—",
+            source: getDomain(et.url),
+            note: `Rəsmi DİM sənədi (${item.label || yKey})`
+          }));
+        });
+
+        (item.community_pdfs || []).forEach((pdf) => {
+          targetFolder.children.push(createFile(`f-${fileSeq++}`, pdf.title, targetFolder.id, {
+            url: pdf.url,
+            badgeType: "community",
+            category: "9-cu sinif Buraxılış",
+            year: yKey,
+            date: item.date || "—",
+            zone: item.zone ? zoneRoman(item.zone) : "Toplu",
+            subject: pdf.subject || "Ümumi",
+            group: "—",
+            source: getDomain(pdf.url),
+            note: `İcma arxivi (${item.label || yKey})`
+          }));
+        });
+      });
+
+      // 2. 11-ci sinif Buraxılış
+      const cat11 = createFolder("cat-11", "11-ci sinif Buraxılış", "root", { category: "11-ci sinif Buraxılış" });
+      root.children.push(cat11);
+      const g11Years = new Map();
+
+      (data.grade_11_buraxilis || []).forEach((item) => {
+        const yKey = String(item.year);
+        let yFolder = g11Years.get(yKey);
+        if (!yFolder) {
+          yFolder = createFolder(`g11-y-${yKey}`, yKey, cat11.id, { category: "11-ci sinif Buraxılış", year: yKey });
+          g11Years.set(yKey, yFolder);
+          cat11.children.push(yFolder);
+        }
+
+        let targetFolder = yFolder;
+        if (item.zone) {
+          const zName = item.zone === 3 ? "III Zona - Məzun" : zoneRoman(item.zone);
+          const zId = `${yFolder.id}-z${item.zone}`;
+          targetFolder = createFolder(zId, zName, yFolder.id, {
+            category: "11-ci sinif Buraxılış",
+            year: yKey,
+            zone: zName,
+            date: item.date || item.label
+          });
+          yFolder.children.push(targetFolder);
+        } else if (item.id && item.id.endsWith("-all")) {
+          targetFolder = createFolder(`${yFolder.id}-toplu`, "Toplu", yFolder.id, {
+            category: "11-ci sinif Buraxılış",
+            year: yKey,
+            zone: "Bütün zonalar"
+          });
+          yFolder.children.push(targetFolder);
+        }
+
+        (item.official_etalon || []).forEach((et) => {
+          targetFolder.children.push(createFile(`f-${fileSeq++}`, et.title, targetFolder.id, {
+            url: et.url,
+            badgeType: "official",
+            category: "11-ci sinif Buraxılış",
+            year: yKey,
+            date: item.date || "—",
+            zone: item.zone ? (item.zone === 3 ? "III Zona (Məzun)" : zoneRoman(item.zone)) : "Ümumi",
+            subject: "Rəsmi Etalon / İzah",
+            group: "—",
+            source: getDomain(et.url),
+            note: `Rəsmi DİM sənədi (${item.label || yKey})`
+          }));
+        });
+
+        (item.community_pdfs || []).forEach((pdf) => {
+          targetFolder.children.push(createFile(`f-${fileSeq++}`, pdf.title, targetFolder.id, {
+            url: pdf.url,
+            badgeType: "community",
+            category: "11-ci sinif Buraxılış",
+            year: yKey,
+            date: item.date || "—",
+            zone: item.zone ? (item.zone === 3 ? "III Zona (Məzun)" : zoneRoman(item.zone)) : "Toplu",
+            subject: pdf.subject || "Ümumi",
+            group: "—",
+            source: getDomain(pdf.url),
+            note: `İcma arxivi (${item.label || yKey})`
+          }));
+        });
+      });
+
+      // 3. 11-ci sinif Blok (Qəbul II mərhələ)
+      const catBlok = createFolder("cat-blok", "11-ci sinif Blok (Qəbul II mərhələ)", "root", { category: "11-ci sinif Blok" });
+      root.children.push(catBlok);
+      const blokYears = new Map();
+
+      (data.grade_11_blok || []).forEach((item) => {
+        const yKey = String(item.year);
+        let yFolder = blokYears.get(yKey);
+        if (!yFolder) {
+          yFolder = createFolder(`blok-y-${yKey}`, yKey, catBlok.id, { category: "11-ci sinif Blok", year: yKey });
+          blokYears.set(yKey, yFolder);
+          catBlok.children.push(yFolder);
+        }
+
+        let targetFolder = yFolder;
+        if (item.attempt === 1 || item.attempt === 2) {
+          const cName = item.attempt === 1 ? "I Cəhd" : "II Cəhd";
+          targetFolder = createFolder(`${yFolder.id}-c${item.attempt}`, cName, yFolder.id, {
+            category: "11-ci sinif Blok",
+            year: yKey,
+            zone: cName,
+            date: item.dates || "—"
+          });
+          yFolder.children.push(targetFolder);
+        }
+
+        (item.official_etalon || []).forEach((et) => {
+          targetFolder.children.push(createFile(`f-${fileSeq++}`, et.title, targetFolder.id, {
+            url: et.url,
+            badgeType: "official",
+            category: "11-ci sinif Blok",
+            year: yKey,
+            date: item.dates || "—",
+            zone: item.attempt === 1 ? "I Cəhd" : item.attempt === 2 ? "II Cəhd" : "I–II Cəhd",
+            subject: "Rəsmi Etalon / İzah",
+            group: et.group ? `${et.group} qrup` : "—",
+            source: getDomain(et.url),
+            note: "Rəsmi DİM qəbul etalonu"
+          }));
+        });
+
+        (item.community_pdfs || []).forEach((pdf) => {
+          targetFolder.children.push(createFile(`f-${fileSeq++}`, pdf.title, targetFolder.id, {
+            url: pdf.url,
+            badgeType: "community",
+            category: "11-ci sinif Blok",
+            year: yKey,
+            date: item.dates || "—",
+            zone: item.attempt === 1 ? "I Cəhd" : item.attempt === 2 ? "II Cəhd" : "I–II Cəhd",
+            subject: pdf.subject || "Ümumi",
+            group: pdf.group ? `${pdf.group} qrup` : "—",
+            source: getDomain(pdf.url),
+            note: "İcma blok PDF arxivi"
+          }));
+        });
+      });
+
+      // 4. Blok Çoxillik Toplular (2004–2025)
+      const catBundles = createFolder("cat-bundles", "Blok Çoxillik Toplular (2004–2025)", "root", { category: "Blok Çoxillik Toplular" });
+      root.children.push(catBundles);
+      const bundleFolders = new Map();
+
+      function getBundleSubfolderName(b) {
+        const s = (b.subject || "").toLowerCase();
+        if (s.includes("i qrup")) return "I qrup";
+        if (s.includes("fizika")) return "Fizika";
+        if (s.includes("kimya")) return "Kimya";
+        if (s.includes("riyaziyyat")) return "Riyaziyyat";
+        if (s.includes("biologiya")) return "Biologiya";
+        if (s.includes("coğrafiya") || s.includes("cografiya")) return "Coğrafiya";
+        return "Ayrı illər (2016–2020)";
+      }
+
+      (data.blok_multi_year_bundles || []).forEach((b) => {
+        const subName = getBundleSubfolderName(b);
+        let subFolder = bundleFolders.get(subName);
+        if (!subFolder) {
+          subFolder = createFolder(`bundle-sub-${bundleFolders.size + 1}`, subName, catBundles.id, {
+            category: "Blok Çoxillik Toplular"
+          });
+          bundleFolders.set(subName, subFolder);
+          catBundles.children.push(subFolder);
+        }
+        subFolder.children.push(createFile(`f-${fileSeq++}`, b.title, subFolder.id, {
+          url: b.url,
+          badgeType: "community",
+          category: "Blok Çoxillik Toplular",
+          year: b.years || "Çoxillik",
+          date: b.years || "—",
+          zone: "Çoxillik Toplu",
+          subject: b.subject || "Ümumi",
+          group: b.group ? `${b.group} qrup` : "—",
+          source: getDomain(b.url),
+          note: "Çoxillik blok qəbul toplusu"
+        }));
+      });
+
+      // 5. Rəsmi DİM və Abiturient.az
+      const catOfficial = createFolder("cat-official", "Rəsmi DİM və Abiturient.az", "root", { category: "Rəsmi Mənbələr" });
+      root.children.push(catOfficial);
+
+      const offSubDefs = [
+        { key: "audio", name: "Dinləmə Mətnləri" },
+        { key: "stat", name: "Abituriyent №12 (Statistik Təhlil)" },
+        { key: "pub", name: "İnkişaf Dinamikası və Nəşrlər" },
+        { key: "special", name: "Xüsusi Buraxılışlar" },
+        { key: "prog", name: "Proqramlar və Sınaqlar" }
+      ];
+      const offSubs = {};
+      offSubDefs.forEach((d) => {
+        const f = createFolder(`off-sub-${d.key}`, d.name, catOfficial.id, { category: "Rəsmi Mənbələr" });
+        offSubs[d.key] = f;
+        catOfficial.children.push(f);
+      });
+
+      (data.official_resources || []).forEach((r) => {
+        const t = (r.title || "").toLowerCase();
+        let target = offSubs.prog;
+        let badgeType = "official";
+
+        if (r.type === "audio" || r.type === "audio_pdf" || t.includes("dinləmə")) {
+          target = offSubs.audio;
+          badgeType = "audio";
+        } else if (t.includes("№12") || t.includes("statistik")) {
+          target = offSubs.stat;
+          badgeType = "official";
+        } else if (r.type === "paid_publication" || t.includes("inkişaf") || t.includes("zəif")) {
+          target = offSubs.pub;
+          badgeType = "paid";
+        } else if (r.type === "paid_pdf" || t.includes("xüsusi buraxılış")) {
+          target = offSubs.special;
+          badgeType = "paid";
+        } else if (r.type === "platform") {
+          target = offSubs.prog;
+          badgeType = "platform";
+        } else {
+          target = offSubs.prog;
+          badgeType = "official";
+        }
+
+        target.children.push(createFile(`f-${fileSeq++}`, r.title, target.id, {
+          url: r.url,
+          badgeType,
+          category: "Rəsmi Mənbələr",
+          year: r.years || "—",
+          date: r.years || "—",
+          zone: "Rəsmi",
+          subject: target.name,
+          group: "—",
+          source: r.source || getDomain(r.url),
+          note: r.note || "Rəsmi mənbə"
+        }));
+      });
+
+      computeStats(root);
+      return root;
+    }
+
+    // ==================== BADGE & ICON HELPERS ====================
+    function getBadgeMeta(badgeType) {
+      switch (badgeType) {
+        case "official":
+          return {
+            label: "Rəsmi DİM",
+            cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30",
+            iconColor: "text-emerald-500"
+          };
+        case "community":
+          return {
+            label: "İcma PDF (Scribd)",
+            cls: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30",
+            iconColor: "text-indigo-500"
+          };
+        case "audio":
+          return {
+            label: "Audio / Dinləmə",
+            cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30",
+            iconColor: "text-amber-500"
+          };
+        case "paid":
+          return {
+            label: "Ödənişli Nəşr",
+            cls: "bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30",
+            iconColor: "text-purple-500"
+          };
+        case "platform":
+          return {
+            label: "Platforma",
+            cls: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30",
+            iconColor: "text-cyan-500"
+          };
+        default:
+          return {
+            label: "Fayl",
+            cls: "bg-slate-500/15 text-slate-600 dark:text-slate-300 border border-slate-500/30",
+            iconColor: "text-slate-400"
+          };
+      }
+    }
+
+    function getFileIconSVG(badgeType, sizeClass = "w-5 h-5") {
+      const { iconColor } = getBadgeMeta(badgeType);
+      if (badgeType === "audio") {
+        return `<svg class="${sizeClass} ${iconColor} shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/></svg>`;
+      }
+      if (badgeType === "platform") {
+        return `<svg class="${sizeClass} ${iconColor} shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>`;
+      }
+      return `<svg class="${sizeClass} ${iconColor} shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>`;
+    }
+
+    function getFolderIconSVG(sizeClass = "w-5 h-5") {
+      return `<svg class="${sizeClass} text-amber-400 dark:text-amber-400 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V8a2 2 0 00-2-2h-8l-2-2z"/></svg>`;
+    }
+
+    // ==================== FILTERING LOGIC ====================
+    function matchesFilter(file) {
+      if (activeFilter === "official") {
+        return file.badgeType === "official" || file.badgeType === "paid" || file.badgeType === "platform";
+      }
+      if (activeFilter === "community") {
+        return file.badgeType === "community";
+      }
+      if (activeFilter === "audio") {
+        return file.badgeType === "audio";
+      }
+      return true;
+    }
+
+    function matchesSearch(file, q) {
+      if (!q) return true;
+      const hay = [
+        file.name,
+        file.category,
+        file.year,
+        file.date,
+        file.zone,
+        file.subject,
+        file.group,
+        file.source,
+        file.note
+      ].join(" ").toLowerCase();
+      return q.split(/\s+/).every((term) => hay.includes(term));
+    }
+
+    function getVisibleItems() {
+      const q = searchQuery.trim().toLowerCase();
+      // Global search or active type filter across entire archive
+      if (q || activeFilter !== "all") {
+        return allFiles.filter((f) => matchesFilter(f) && matchesSearch(f, q));
+      }
+      const folder = nodeMap.get(currentFolderId) || rootNode;
+      const folders = folder.children.filter((c) => c.type === "folder");
+      const files = folder.children.filter((c) => c.type === "file");
+      return [...folders, ...files];
+    }
+
+    // ==================== NAVIGATION ====================
+    function navigateTo(folderId, pushHistory = true) {
+      const target = nodeMap.get(folderId);
+      if (!target || target.type !== "folder") return;
+
+      // Clear search when explicitly navigating via sidebar/breadcrumbs
+      if (searchQuery) {
+        searchQuery = "";
+        document.getElementById("search-input").value = "";
+        document.getElementById("btn-clear-search").classList.add("hidden");
+      }
+
+      currentFolderId = folderId;
+      selectedNodeId = folderId;
+
+      // Expand parents in sidebar
+      let curr = target;
+      while (curr) {
+        expandedFolders.add(curr.id);
+        curr = curr.parentId ? nodeMap.get(curr.parentId) : null;
+      }
+
+      if (pushHistory) {
+        historyStack = historyStack.slice(0, historyIndex + 1);
+        if (historyStack[historyStack.length - 1] !== folderId) {
+          historyStack.push(folderId);
+          historyIndex = historyStack.length - 1;
+        }
+      }
+
+      closeMobileDrawers();
+      renderAll();
+    }
+
+    function selectNode(nodeId) {
+      selectedNodeId = nodeId;
+      renderMainPane();
+      renderInspector();
+      renderStatusBar();
+    }
+
+    // ==================== RENDERERS ====================
+    function renderBreadcrumbs() {
+      const bar = document.getElementById("breadcrumb-bar");
+      const chain = [];
+      let curr = nodeMap.get(currentFolderId);
+      while (curr) {
+        chain.unshift(curr);
+        curr = curr.parentId ? nodeMap.get(curr.parentId) : null;
+      }
+      bar.innerHTML = chain.map((node, idx) => {
+        const isLast = idx === chain.length - 1;
+        return `
+          ${idx > 0 ? '<span class="text-slate-400 dark:text-slate-600">/</span>' : ''}
+          <button data-nav-id="${node.id}" class="px-1.5 py-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition ${isLast ? 'font-semibold text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300'}">
+            ${node.name}
+          </button>
+        `;
+      }).join("");
+
+      bar.querySelectorAll("button[data-nav-id]").forEach((btn) => {
+        btn.addEventListener("click", () => navigateTo(btn.dataset.navId));
+      });
+    }
+
+    function renderTreeNode(node, depth = 0) {
+      if (node.type !== "folder") return "";
+      const hasSubfolders = node.children.some((c) => c.type === "folder");
+      const isExpanded = expandedFolders.has(node.id);
+      const isActive = currentFolderId === node.id && !searchQuery && activeFilter === "all";
+
+      let html = `
+        <div class="tree-row flex items-center gap-1 rounded-lg px-1.5 py-1.5 cursor-pointer transition ${
+          isActive
+            ? "bg-indigo-600 text-white font-medium shadow-xs"
+            : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80"
+        }" style="padding-left: ${depth * 14 + 6}px" data-tree-id="${node.id}">
+          <button class="tree-chevron w-4 h-4 flex items-center justify-center shrink-0 rounded hover:bg-black/10 dark:hover:bg-white/10 ${hasSubfolders ? "" : "invisible"}" data-toggle-id="${node.id}">
+            <svg class="w-3 h-3 transition-transform ${isExpanded ? "rotate-90" : ""}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+          ${getFolderIconSVG("w-4 h-4")}
+          <span class="truncate flex-1">${node.name}</span>
+          <span class="text-[10px] px-1.5 py-0.2 rounded-full ${
+            isActive ? "bg-white/20 text-white" : "bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+          }">${node.stats.files}</span>
+        </div>
+      `;
+
+      if (hasSubfolders && isExpanded) {
+        const subHtml = node.children
+          .filter((c) => c.type === "folder")
+          .map((child) => renderTreeNode(child, depth + 1))
+          .join("");
+        html += `<div class="space-y-0.5">${subHtml}</div>`;
+      }
+      return html;
+    }
+
+    function renderSidebar() {
+      const container = document.getElementById("folder-tree");
+      container.innerHTML = renderTreeNode(rootNode, 0);
+
+      container.querySelectorAll(".tree-chevron").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.toggleId;
+          if (expandedFolders.has(id)) expandedFolders.delete(id);
+          else expandedFolders.add(id);
+          renderSidebar();
+        });
+      });
+
+      container.querySelectorAll(".tree-row").forEach((row) => {
+        row.addEventListener("click", () => {
+          const id = row.dataset.treeId;
+          expandedFolders.add(id);
+          navigateTo(id);
+        });
+      });
+    }
+
+    function renderMainPane() {
+      const container = document.getElementById("main-content");
+      const items = getVisibleItems();
+      const contextBar = document.getElementById("active-context-bar");
+      const contextText = document.getElementById("active-context-text");
+
+      if (searchQuery.trim() || activeFilter !== "all") {
+        contextBar.classList.remove("hidden");
+        const parts = [];
+        if (searchQuery.trim()) parts.push(`Axtarış: "${searchQuery.trim()}"`);
+        if (activeFilter !== "all") {
+          const map = { official: "Rəsmi Etalon / DİM", community: "İcma PDF", audio: "Dinləmə / Audio" };
+          parts.push(`Filtr: ${map[activeFilter]}`);
+        }
+        contextText.textContent = `${parts.join(" • ")} — ${items.length} nəticə tapıldı`;
+      } else {
+        contextBar.classList.add("hidden");
+      }
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-16 text-slate-400">
+            <svg class="w-12 h-12 mb-3 opacity-40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+            <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Heç bir fayl və ya qovluq tapılmadı</p>
+            <p class="text-xs mt-1">Axtarış sözünü və ya filtrləri dəyişdirin.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (viewMode === "list") {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th class="py-2.5 px-3.5 font-semibold">Ad</th>
+                    <th class="py-2.5 px-3 font-semibold hidden sm:table-cell">Növ</th>
+                    <th class="py-2.5 px-3 font-semibold hidden md:table-cell">Fənn / Qrup</th>
+                    <th class="py-2.5 px-3 font-semibold hidden lg:table-cell">İl / Tarix</th>
+                    <th class="py-2.5 px-3 font-semibold hidden xl:table-cell">Mənbə</th>
+                    <th class="py-2.5 px-3 font-semibold text-right">Əməliyyat</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                  ${items.map((item) => {
+                    const isSel = selectedNodeId === item.id;
+                    if (item.type === "folder") {
+                      return `
+                        <tr data-item-id="${item.id}" data-item-type="folder" class="item-row group cursor-pointer transition ${
+                          isSel ? "bg-indigo-50 dark:bg-indigo-950/50" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                        }">
+                          <td class="py-2.5 px-3.5 font-medium flex items-center gap-2.5">
+                            ${getFolderIconSVG("w-5 h-5")}
+                            <span class="truncate max-w-[220px] sm:max-w-xs">${item.name}</span>
+                          </td>
+                          <td class="py-2.5 px-3 hidden sm:table-cell text-slate-500 dark:text-slate-400">Qovluq (${item.stats.files} fayl)</td>
+                          <td class="py-2.5 px-3 hidden md:table-cell text-slate-400">—</td>
+                          <td class="py-2.5 px-3 hidden lg:table-cell text-slate-500 dark:text-slate-400">${item.meta.year || "—"}</td>
+                          <td class="py-2.5 px-3 hidden xl:table-cell text-slate-400">—</td>
+                          <td class="py-2.5 px-3 text-right">
+                            <button data-open-folder="${item.id}" class="px-2 py-1 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition">Aç</button>
+                          </td>
+                        </tr>
+                      `;
+                    }
+                    const badge = getBadgeMeta(item.badgeType);
+                    const subjGroup = [item.subject, item.group !== "—" ? item.group : ""].filter(Boolean).join(" • ");
+                    return `
+                      <tr data-item-id="${item.id}" data-item-type="file" class="item-row group cursor-pointer transition ${
+                        isSel ? "bg-indigo-50 dark:bg-indigo-950/50" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                      }">
+                        <td class="py-2.5 px-3.5 font-medium">
+                          <div class="flex items-center gap-2.5">
+                            ${getFileIconSVG(item.badgeType, "w-4 h-4")}
+                            <span class="truncate max-w-[210px] sm:max-w-sm" title="${item.name}">${item.name}</span>
+                          </div>
+                        </td>
+                        <td class="py-2.5 px-3 hidden sm:table-cell">
+                          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium whitespace-nowrap ${badge.cls}">${badge.label}</span>
+                        </td>
+                        <td class="py-2.5 px-3 hidden md:table-cell text-slate-600 dark:text-slate-300 truncate max-w-[160px]">${subjGroup || "—"}</td>
+                        <td class="py-2.5 px-3 hidden lg:table-cell text-slate-500 dark:text-slate-400 whitespace-nowrap">${item.year}</td>
+                        <td class="py-2.5 px-3 hidden xl:table-cell text-slate-500 dark:text-slate-400">${item.source}</td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                          <a href="${item.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white transition">
+                            Aç
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7v7m0-7L10 14M5 5v14h14"/></svg>
+                          </a>
+                        </td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else {
+        // Grid View
+        container.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 2xl:grid-cols-5 gap-3">
+            ${items.map((item) => {
+              const isSel = selectedNodeId === item.id;
+              if (item.type === "folder") {
+                return `
+                  <div data-item-id="${item.id}" data-item-type="folder" class="item-row group flex flex-col justify-between p-3.5 rounded-xl border cursor-pointer transition ${
+                    isSel
+                      ? "bg-indigo-50 dark:bg-indigo-950/50 border-indigo-400 dark:border-indigo-500 ring-1 ring-indigo-500/40"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-slate-700"
+                  }">
+                    <div class="flex items-start justify-between mb-3">
+                      ${getFolderIconSVG("w-9 h-9")}
+                      <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">${item.stats.files} fayl</span>
+                    </div>
+                    <div>
+                      <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 line-clamp-2 leading-snug">${item.name}</div>
+                      <div class="text-[11px] text-slate-400 mt-1">${item.stats.subfolders > 0 ? `${item.stats.subfolders} alt qovluq` : "Qovluq"}</div>
+                    </div>
+                  </div>
+                `;
+              }
+              const badge = getBadgeMeta(item.badgeType);
+              return `
+                <div data-item-id="${item.id}" data-item-type="file" class="item-row group flex flex-col justify-between p-3.5 rounded-xl border cursor-pointer transition ${
+                  isSel
+                    ? "bg-indigo-50 dark:bg-indigo-950/50 border-indigo-400 dark:border-indigo-500 ring-1 ring-indigo-500/40"
+                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-slate-700"
+                }">
+                  <div class="flex items-start justify-between gap-2 mb-2.5">
+                    ${getFileIconSVG(item.badgeType, "w-8 h-8")}
+                    <a href="${item.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Yeni tabda aç" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-indigo-600 hover:text-white transition">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7v7m0-7L10 14"/></svg>
+                    </a>
+                  </div>
+                  <div class="text-xs font-medium text-slate-800 dark:text-slate-100 line-clamp-2 leading-snug mb-2" title="${item.name}">${item.name}</div>
+                  <div class="flex items-center justify-between gap-1 mt-auto pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium truncate ${badge.cls}">${badge.label}</span>
+                    <span class="text-[10px] text-slate-400 shrink-0">${item.year}</span>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+
+      // Bind events
+      container.querySelectorAll(".item-row").forEach((el) => {
+        el.addEventListener("click", () => selectNode(el.dataset.itemId));
+        el.addEventListener("dblclick", () => {
+          const id = el.dataset.itemId;
+          const node = nodeMap.get(id);
+          if (!node) return;
+          if (node.type === "folder") navigateTo(id);
+          else window.open(node.url, "_blank", "noopener,noreferrer");
+        });
+      });
+
+      container.querySelectorAll("button[data-open-folder]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          navigateTo(btn.dataset.openFolder);
+        });
+      });
+    }
+
+    function renderInspector() {
+      const panel = document.getElementById("inspector-content");
+      const node = nodeMap.get(selectedNodeId) || nodeMap.get(currentFolderId) || rootNode;
+
+      if (node.type === "folder") {
+        panel.innerHTML = `
+          <div class="flex flex-col items-center text-center pb-4 border-b border-slate-200 dark:border-slate-800">
+            <div class="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-3">
+              ${getFolderIconSVG("w-10 h-10")}
+            </div>
+            <h2 class="text-sm font-semibold text-slate-900 dark:text-white leading-snug">${node.name}</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Qovluq</p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 my-4">
+            <div class="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-center">
+              <div class="text-sm font-bold text-slate-900 dark:text-white">${node.stats.subfolders}</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400">Alt qovluq</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-center">
+              <div class="text-sm font-bold text-indigo-600 dark:text-indigo-400">${node.stats.files}</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400">Cəmi fayl</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-center">
+              <div class="text-sm font-bold text-emerald-600 dark:text-emerald-400">${node.stats.official}</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400">Rəsmi DİM</div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Virtual Yol</div>
+              <div class="mt-0.5 text-slate-700 dark:text-slate-300 break-words">${getVirtualPath(node)}</div>
+            </div>
+            ${node.meta.category ? `
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400">Kateqoriya</div>
+                <div class="mt-0.5 text-slate-700 dark:text-slate-300">${node.meta.category}</div>
+              </div>` : ""}
+            ${node.meta.date ? `
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400">Tarix / Qeyd</div>
+                <div class="mt-0.5 text-slate-700 dark:text-slate-300">${node.meta.date}</div>
+              </div>` : ""}
+            ${node.meta.description ? `
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400">Haqqında</div>
+                <div class="mt-0.5 text-slate-600 dark:text-slate-400 leading-relaxed">${node.meta.description}</div>
+              </div>` : ""}
+          </div>
+
+          ${node.id !== currentFolderId ? `
+            <button id="btn-insp-enter" class="mt-5 w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition">
+              Qovluğa daxil ol
+            </button>
+          ` : ""}
+        `;
+
+        const enterBtn = document.getElementById("btn-insp-enter");
+        if (enterBtn) enterBtn.addEventListener("click", () => navigateTo(node.id));
+        return;
+      }
+
+      // File Inspector
+      const badge = getBadgeMeta(node.badgeType);
+      panel.innerHTML = `
+        <div class="flex flex-col items-center text-center pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-3">
+            ${getFileIconSVG(node.badgeType, "w-9 h-9")}
+          </div>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white leading-snug break-words">${node.name}</h2>
+          <span class="mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium ${badge.cls}">${badge.label}</span>
+        </div>
+
+        <div class="flex gap-2 my-4">
+          <a href="${node.url}" target="_blank" rel="noopener noreferrer" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition">
+            <span>Keçidi Aç</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7v7m0-7L10 14"/></svg>
+          </a>
+          <button id="btn-copy-link" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-medium transition" title="Linki kopyala">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span>Kopyala</span>
+          </button>
+        </div>
+
+        <dl class="space-y-2.5 text-xs">
+          <div>
+            <dt class="text-[10px] uppercase tracking-wider text-slate-400">Virtual Yol</dt>
+            <dd class="mt-0.5 text-slate-700 dark:text-slate-300 break-words">${getVirtualPath(node)}</dd>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <dt class="text-[10px] uppercase tracking-wider text-slate-400">Kateqoriya</dt>
+              <dd class="mt-0.5 text-slate-700 dark:text-slate-300">${node.category}</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] uppercase tracking-wider text-slate-400">İl</dt>
+              <dd class="mt-0.5 text-slate-700 dark:text-slate-300">${node.year}</dd>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <dt class="text-[10px] uppercase tracking-wider text-slate-400">Zona / Cəhd</dt>
+              <dd class="mt-0.5 text-slate-700 dark:text-slate-300">${node.zone || "—"}</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] uppercase tracking-wider text-slate-400">Qrup</dt>
+              <dd class="mt-0.5 text-slate-700 dark:text-slate-300">${node.group || "—"}</dd>
+            </div>
+          </div>
+          <div>
+            <dt class="text-[10px] uppercase tracking-wider text-slate-400">Fənn</dt>
+            <dd class="mt-0.5 text-slate-700 dark:text-slate-300">${node.subject || "—"}</dd>
+          </div>
+          <div>
+            <dt class="text-[10px] uppercase tracking-wider text-slate-400">Tarix</dt>
+            <dd class="mt-0.5 text-slate-700 dark:text-slate-300">${node.date || "—"}</dd>
+          </div>
+          <div>
+            <dt class="text-[10px] uppercase tracking-wider text-slate-400">Mənbə Domeni</dt>
+            <dd class="mt-0.5 text-indigo-600 dark:text-indigo-400 font-medium">${node.source}</dd>
+          </div>
+          <div>
+            <dt class="text-[10px] uppercase tracking-wider text-slate-400">Qeyd</dt>
+            <dd class="mt-0.5 text-slate-600 dark:text-slate-400">${node.note || "—"}</dd>
+          </div>
+        </dl>
+      `;
+
+      document.getElementById("btn-copy-link").addEventListener("click", () => copyToClipboard(node.url));
+    }
+
+    function renderStatusBar() {
+      const items = getVisibleItems();
+      const sel = nodeMap.get(selectedNodeId);
+      document.getElementById("status-dir-count").textContent = `${items.length} element`;
+      document.getElementById("status-total-count").textContent = `Cəmi arxiv: ${allFiles.length} keçid`;
+      document.getElementById("status-selected").textContent = sel
+        ? `Seçilib: ${sel.name}`
+        : "Seçim yoxdur";
+    }
+
+    function renderToolbarState() {
+      document.getElementById("btn-back").disabled = historyIndex <= 0;
+      document.getElementById("btn-forward").disabled = historyIndex >= historyStack.length - 1;
+      const curr = nodeMap.get(currentFolderId);
+      document.getElementById("btn-up").disabled = !curr || !curr.parentId;
+
+      // View toggle buttons
+      const listBtn = document.getElementById("btn-view-list");
+      const gridBtn = document.getElementById("btn-view-grid");
+      const activeCls = ["bg-white", "dark:bg-slate-700", "text-indigo-600", "dark:text-white", "shadow-xs"];
+      const inactiveCls = ["text-slate-500", "dark:text-slate-400"];
+
+      listBtn.className = `p-1.5 rounded-md transition ${(viewMode === "list" ? activeCls : inactiveCls).join(" ")}`;
+      gridBtn.className = `p-1.5 rounded-md transition ${(viewMode === "grid" ? activeCls : inactiveCls).join(" ")}`;
+
+      // Filter pills
+      document.querySelectorAll(".filter-pill").forEach((pill) => {
+        const isActive = pill.dataset.filter === activeFilter;
+        pill.className = `filter-pill px-2.5 py-1 rounded-full text-xs font-medium transition whitespace-nowrap ${
+          isActive
+            ? "bg-indigo-600 text-white shadow-xs"
+            : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+        }`;
+      });
+    }
+
+    function renderAll() {
+      renderToolbarState();
+      renderBreadcrumbs();
+      renderSidebar();
+      renderMainPane();
+      renderInspector();
+      renderStatusBar();
+    }
+
+    // ==================== UTILITIES (CLIPBOARD, TOAST, JSON) ====================
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      toast.classList.remove("opacity-0", "translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2400);
+    }
+
+    function copyToClipboard(text) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("Link kopyalandı!");
+      } catch {
+        showToast("Linki kopyalamaq mümkün olmadı.");
+      }
+    }
+
+    function downloadJSON() {
+      try {
+        const blob = new Blob([JSON.stringify(currentRawData, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "dim_imtahan_arxivi_2015_2026.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("dim_imtahan_arxivi_2015_2026.json yükləndi");
+      } catch {
+        showToast("JSON yüklənərkən xəta baş verdi.");
+      }
+    }
+
+    function handleImportJSON(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== "object") throw new Error("Invalid JSON");
+          currentRawData = parsed;
+          rootNode = buildTree(currentRawData);
+          currentFolderId = "root";
+          selectedNodeId = "root";
+          historyStack = ["root"];
+          historyIndex = 0;
+          expandedFolders = new Set(["root", "cat-9", "cat-11", "cat-blok", "cat-bundles", "cat-official"]);
+          renderAll();
+          showToast(`JSON idxal edildi (${allFiles.length} keçid)`);
+        } catch {
+          showToast("Xəta: Düzgün JSON faylı seçin.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==================== MOBILE DRAWERS ====================
+    function closeMobileDrawers() {
+      document.getElementById("sidebar").classList.add("-translate-x-full");
+      document.getElementById("inspector").classList.add("translate-x-full");
+      document.getElementById("mobile-backdrop").classList.add("hidden");
+    }
+
+    // ==================== INIT & EVENT LISTENERS ====================
+    window.addEventListener("DOMContentLoaded", () => {
+      rootNode = buildTree(currentRawData);
+      renderAll();
+
+      // Navigation buttons
+      document.getElementById("btn-back").addEventListener("click", () => {
+        if (historyIndex > 0) {
+          historyIndex--;
+          navigateTo(historyStack[historyIndex], false);
+        }
+      });
+      document.getElementById("btn-forward").addEventListener("click", () => {
+        if (historyIndex < historyStack.length - 1) {
+          historyIndex++;
+          navigateTo(historyStack[historyIndex], false);
+        }
+      });
+      document.getElementById("btn-up").addEventListener("click", () => {
+        const curr = nodeMap.get(currentFolderId);
+        if (curr && curr.parentId) navigateTo(curr.parentId);
+      });
+
+      // View mode
+      document.getElementById("btn-view-list").addEventListener("click", () => {
+        viewMode = "list";
+        renderToolbarState();
+        renderMainPane();
+      });
+      document.getElementById("btn-view-grid").addEventListener("click", () => {
+        viewMode = "grid";
+        renderToolbarState();
+        renderMainPane();
+      });
+
+      // Search
+      const searchInput = document.getElementById("search-input");
+      const clearSearchBtn = document.getElementById("btn-clear-search");
+      searchInput.addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        clearSearchBtn.classList.toggle("hidden", !searchQuery);
+        renderMainPane();
+        renderStatusBar();
+      });
+      clearSearchBtn.addEventListener("click", () => {
+        searchQuery = "";
+        searchInput.value = "";
+        clearSearchBtn.classList.add("hidden");
+        renderMainPane();
+        renderStatusBar();
+      });
+
+      // Filter pills
+      document.querySelectorAll(".filter-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          activeFilter = pill.dataset.filter;
+          renderToolbarState();
+          renderMainPane();
+          renderStatusBar();
+        });
+      });
+
+      document.getElementById("btn-reset-filters").addEventListener("click", () => {
+        searchQuery = "";
+        activeFilter = "all";
+        searchInput.value = "";
+        clearSearchBtn.classList.add("hidden");
+        renderAll();
+      });
+
+      // Expand / Collapse all
+      document.getElementById("btn-expand-all").addEventListener("click", () => {
+        nodeMap.forEach((n) => {
+          if (n.type === "folder") expandedFolders.add(n.id);
+        });
+        renderSidebar();
+      });
+      document.getElementById("btn-collapse-all").addEventListener("click", () => {
+        expandedFolders = new Set(["root"]);
+        renderSidebar();
+      });
+
+      // Export & Import JSON
+      document.getElementById("btn-export-json").addEventListener("click", downloadJSON);
+      const importInput = document.getElementById("input-import-json");
+      document.getElementById("btn-import-json").addEventListener("click", () => importInput.click());
+      importInput.addEventListener("change", (e) => {
+        handleImportJSON(e.target.files[0]);
+        e.target.value = "";
+      });
+
+      // Theme toggle
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        document.documentElement.classList.toggle("dark");
+      });
+
+      // Mobile drawers
+      document.getElementById("btn-toggle-sidebar").addEventListener("click", () => {
+        document.getElementById("sidebar").classList.remove("-translate-x-full");
+        document.getElementById("mobile-backdrop").classList.remove("hidden");
+      });
+      document.getElementById("btn-toggle-inspector").addEventListener("click", () => {
+        document.getElementById("inspector").classList.remove("translate-x-full");
+        document.getElementById("mobile-backdrop").classList.remove("hidden");
+      });
+      document.getElementById("btn-close-inspector").addEventListener("click", closeMobileDrawers);
+      document.getElementById("mobile-backdrop").addEventListener("click", closeMobileDrawers);
+    });
+  </script>
+</body>
+</html>

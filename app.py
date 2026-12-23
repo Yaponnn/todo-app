@@ -925,7 +925,7 @@ HOME = """<!doctype html>
 <div class="wrap">
 <div class="nav">
     <b><img src="/logo.png?v=2" alt="EXAMORA" width="36" height="36" style="vertical-align:middle;margin-right:8px"><span style="background:linear-gradient(180deg,#ffaf73,#ff5f8c);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:22px;font-weight:800;vertical-align:middle">EXAMORA</span></b>
-    <div><a href="/solve">📷 {{ t('solve_nav') }}</a><a href="/source">🔎 {{ t('src_nav') }}</a>{% if user %}<a href="/profile">👤 {{ user["name"] }}</a><a href="/logout">{{ t('nav_logout') }}</a>{% else %}<a href="/login">{{ t('nav_login') }}</a><a href="/register">{{ t('nav_register') }}</a>{% endif %}<span style="margin-left:22px">"""+LANGLINKS+"""</span></div>
+    <div><a href="/arxiv">🗂 Arxiv</a><a href="/solve">📷 {{ t('solve_nav') }}</a><a href="/source">🔎 {{ t('src_nav') }}</a>{% if user %}<a href="/profile">👤 {{ user["name"] }}</a><a href="/logout">{{ t('nav_logout') }}</a>{% else %}<a href="/login">{{ t('nav_login') }}</a><a href="/register">{{ t('nav_register') }}</a>{% endif %}<span style="margin-left:22px">"""+LANGLINKS+"""</span></div>
 </div>
 <h1>{{ t('title_pre') }}<span style=color:#65b9ff>{{ t('title_hl') }}</span>{{ t('title_post') }}</h1><p class=muted>{{ t('desc') }}</p>
 {% for m in get_flashed_messages() %}<p class=flash>{{m}}</p>{% endfor %}
@@ -2684,6 +2684,46 @@ textarea.note { width:100%; min-height:110px; resize:vertical; font-family:inher
 </body></html>"""
 
 
+# ================= ARXİV VƏ İMTAHAN İZİ =================
+def _words(t):
+    return re.findall(r"\w+", (t or "").replace("İ", "i").lower())
+
+
+def _shingles(t):
+    w = _words(t)
+    return {tuple(w[i:i + 3]) for i in range(len(w) - 2)}
+
+
+def verify_trace(questions):
+    """İl yalnız bazadakı PDF mətni ilə uyğunluq olduqda göstərilir."""
+    try:
+        pages = db().execute("SELECT exam,year,body FROM exam_pages").fetchall()
+    except Exception:
+        app.logger.warning("exam_pages cədvəli oxunmadı (index_pdfs.py işə salınıbmı?)")
+        g.pop("db", None)
+        pages = []
+    index = [(r["exam"], r["year"], _shingles(r["body"])) for r in pages]
+    for q in questions:
+        sh = _shingles(q["text"])
+        found = set()
+        if len(sh) >= 6:
+            found = {(e, y) for e, y, body in index if len(sh & body) / len(sh) >= 0.7}
+        if found:
+            q["trace"] = [dict(exam=e, year=y, kind="exact", conf=CONF_LEVELS[0])
+                          for e, y in sorted(found, key=lambda x: -x[1])][:4]
+        else:  # təsdiqlənməyən il göstərilmir
+            seen = {}
+            for t in q["trace"]:
+                seen[t["exam"]] = dict(exam=t["exam"], year=None, kind="level", conf="low")
+            q["trace"] = list(seen.values())
+    return questions
+
+
+@app.route("/arxiv")
+def arxiv():
+    return (BASE / "arxiv.html").read_text(encoding="utf-8")
+
+
 @app.route("/source", methods=["GET", "POST"])
 def source():
     ctx = dict(max_files=SOURCE_MAX_FILES, max_bytes=SOLVE_MAX_BYTES, total_bytes=TOTAL_UPLOAD_BYTES)
@@ -2755,7 +2795,7 @@ def source():
             model=GEMINI_MODEL,
             contents=parts + [source_prompt(combined, bool(parts))],
             **kw)
-        questions = clean_questions(parse_json_loose(response.text))
+        questions = verify_trace(clean_questions(parse_json_loose(response.text)))
     except Exception as e:
         app.logger.exception("Gemini sualın mənbəyi xətası")
         return back("f_solve_fail")
