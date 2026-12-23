@@ -924,7 +924,7 @@ HOME = """<!doctype html>
 """+STYLE+"""
 <div class="wrap">
 <div class="nav">
-    <b><img src="/logo.png?v=2" alt="EXAMORA" width="36" height="36" style="vertical-align:middle;margin-right:8px"><span style="color:#8b7cff">EXAMORA</span></b>
+    <b><img src="/logo.png?v=2" alt="EXAMORA" width="36" height="36" style="vertical-align:middle;margin-right:8px"><span style="background:linear-gradient(180deg,#ffaf73,#ff5f8c);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:22px;font-weight:800;vertical-align:middle">EXAMORA</span></b>
     <div><a href="/solve">📷 {{ t('solve_nav') }}</a><a href="/source">🔎 {{ t('src_nav') }}</a>{% if user %}<a href="/profile">👤 {{ user["name"] }}</a><a href="/logout">{{ t('nav_logout') }}</a>{% else %}<a href="/login">{{ t('nav_login') }}</a><a href="/register">{{ t('nav_register') }}</a>{% endif %}<span style="margin-left:22px">"""+LANGLINKS+"""</span></div>
 </div>
 <h1>{{ t('title_pre') }}<span style=color:#65b9ff>{{ t('title_hl') }}</span>{{ t('title_post') }}</h1><p class=muted>{{ t('desc') }}</p>
