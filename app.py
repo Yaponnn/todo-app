@@ -1933,10 +1933,13 @@ def fetch_cloud_file(url, limit):
     """Cloudinary-dən faylı endirir. Yalnız bizim hesabın linkləri qəbul olunur."""
     import urllib.request
     u = urlparse(url)
-    if u.scheme != "https" or u.hostname != "res.cloudinary.com" or not u.path.startswith("/" + CLOUD_NAME + "/"):
+    if u.scheme != "https" or u.netloc != "res.cloudinary.com" or not u.path.startswith("/" + CLOUD_NAME + "/"):
         raise ValueError("yanlış link")
     req = urllib.request.Request(url, headers={"User-Agent": "examora"})
-    with urllib.request.urlopen(req, timeout=25) as r:
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):
+            return None
+    with urllib.request.build_opener(_NoRedirect).open(req, timeout=25) as r:
         raw = r.read(limit + 1)
     if not raw:
         raise ValueError("boş fayl")
@@ -2292,7 +2295,6 @@ def solve():
             text = (response.text or "").strip()
         except Exception as e:
             app.logger.exception("Gemini sual həlli xətası")
-            flash("DEBUG: " + type(e).__name__ + ": " + str(e)[:400])
             return back("f_solve_fail")
 
         if not text:
@@ -2756,29 +2758,12 @@ def source():
         questions = clean_questions(parse_json_loose(response.text))
     except Exception as e:
         app.logger.exception("Gemini sualın mənbəyi xətası")
-        flash("DEBUG: " + type(e).__name__ + ": " + str(e)[:400])
         return back("f_solve_fail")
 
     if not questions:
         return back("f_src_none")
 
     return page(results=questions, names=names, prefill="")
-
-
-@app.route("/_gemini")
-def _gemini_status():
-    """Diaqnostika: brauzerdə http://127.0.0.1:5000/_gemini aç (açarı göstərmir)."""
-    return {
-        "pid": os.getpid(),
-        "env_path": str(ENV_PATH),
-        "key_loaded": bool(GEMINI_API_KEY),
-        "key_length": len(GEMINI_API_KEY),
-        "key_starts_with": GEMINI_API_KEY[:4],
-        "client_ok": client is not None,
-        "gtypes_ok": gtypes is not None,
-        "model": GEMINI_MODEL,
-        "model_raw": repr(_RAW_MODEL),
-    }
 
 
 # ================= LOQO =================
@@ -3064,4 +3049,112 @@ def add_logo_links(resp):
     return resp
 
 
-if __name__=="__main__": app.run(debug=True)
+# ================= TƏHLÜKƏSİZLİK =================
+import hashlib
+import hmac
+import urllib.parse
+import urllib.request
+from flask.sessions import SecureCookieSessionInterface
+
+_seed = os.getenv("DATABASE_URL", "") + GEMINI_API_KEY
+app.secret_key = os.getenv("SECRET_KEY") or (
+    hmac.new(_seed.encode(), b"examora-session", hashlib.sha256).hexdigest()
+    if _seed else secrets.token_hex(32))
+
+
+class _Sha256Session(SecureCookieSessionInterface):
+    digest_method = staticmethod(hashlib.sha256)  # sessiya HMAC-SHA256 ilə imzalanır
+
+
+app.session_interface = _Sha256Session()
+app.config["SESSION_COOKIE_SECURE"] = bool(os.getenv("VERCEL"))
+
+TS_SITE = os.getenv("TURNSTILE_SITE_KEY", "").strip()
+TS_SECRET = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
+AI_PATHS = {"/ai-analysis", "/generate-quiz", "/ai-quiz", "/solve", "/source"}
+
+
+def _verified(uid):
+    db().execute("CREATE TABLE IF NOT EXISTS human_verified(user_id INTEGER PRIMARY KEY)")
+    db().commit()
+    return db().execute("SELECT user_id FROM human_verified WHERE user_id=?", (uid,)).fetchone()
+
+
+@app.before_request
+def security_gate():
+    if request.method == "POST" and not csrf_ok():
+        flash(tr("a_csrf"))
+        return redirect("/")
+    path = request.path.rstrip("/")
+    if path in AI_PATHS or (path == "/quiz" and request.method == "POST"):
+        u = current_user()
+        nxt = path if path in ("/solve", "/source", "/quiz") else "/textbook"
+        if not u:
+            flash(tr("a_login_req"))
+            return redirect(url_for("login", next=nxt))
+        if TS_SITE and TS_SECRET and not _verified(u["id"]):
+            return redirect(url_for("verify_human", next=nxt))
+
+
+CAPTCHA_PAGE = """<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>EXAMORA</title>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script></head>
+<body style="background:#0b1424;color:#fff;font-family:sans-serif;text-align:center;padding:60px 16px">
+<h2>{{ title }}</h2>{% for m in get_flashed_messages() %}<p>{{ m }}</p>{% endfor %}
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="next" value="{{ next }}">
+<div class="cf-turnstile" data-sitekey="{{ key }}"></div><p><button>OK</button></p></form></body></html>"""
+
+
+@app.route("/verify", methods=["GET", "POST"])
+def verify_human():
+    u = current_user()
+    if not u:
+        return redirect(url_for("login"))
+    nxt = request.values.get("next", "")
+    if request.method == "POST":
+        data = urllib.parse.urlencode({
+            "secret": TS_SECRET,
+            "response": request.form.get("cf-turnstile-response", "")}).encode()
+        try:
+            with urllib.request.urlopen(
+                    "https://challenges.cloudflare.com/turnstile/v0/siteverify", data, timeout=10) as r:
+                ok = json.load(r).get("success") is True
+        except Exception:
+            ok = False
+        if ok:
+            if not _verified(u["id"]):
+                db().execute("INSERT INTO human_verified(user_id) VALUES(?)", (u["id"],))
+                db().commit()
+            return redirect(safe_next(nxt))
+    title = {"RU": "Подтвердите, что вы не робот", "EN": "Confirm you are human"}.get(
+        cur_lang(), "Robot olmadığınızı təsdiqləyin")
+    return render_template_string(CAPTCHA_PAGE, title=title, key=TS_SITE, next=nxt)
+
+
+def _add_csrf(m):
+    form = m.group(0)
+    if "csrf_token" in form or not re.search(r"method\s*=\s*[\"']?post", m.group(1), re.I):
+        return form
+    field = '<input type="hidden" name="csrf_token" value="%s">' % csrf_token()
+    return m.group(1) + field + form[len(m.group(1)):]
+
+
+@app.after_request
+def harden(resp):
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    resp.headers["Strict-Transport-Security"] = "max-age=31536000"
+    resp.headers["Content-Security-Policy"] = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+    if resp.mimetype == "text/html" and not resp.direct_passthrough:
+        html = re.sub(r"(<form\b[^>]*>).*?</form>", _add_csrf, resp.get_data(as_text=True), flags=re.S | re.I)
+        # şərhləri və boşluqları sil (pre/textarea toxunulmur)
+        parts = re.split(r"(<(?:pre|textarea)\b.*?</(?:pre|textarea)>)", html, flags=re.S | re.I)
+        for i in range(0, len(parts), 2):
+            parts[i] = re.sub(r"\n\s+", "\n", re.sub(r"<!--.*?-->", "", parts[i], flags=re.S))
+        resp.set_data("".join(parts))
+    return resp
+
+
+if __name__=="__main__": app.run(debug=False)
