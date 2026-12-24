@@ -928,11 +928,29 @@ HOME = """<!doctype html>
     <div>{% if user %}<a href="/profile">👤 {{ user["name"] }}</a><a href="/logout">{{ t('nav_logout') }}</a>{% else %}<a href="/login">{{ t('nav_login') }}</a><a href="/register">{{ t('nav_register') }}</a>{% endif %}<span style="margin-left:22px">"""+LANGLINKS+"""</span></div>
 </div>
 <h1>{{ t('title_pre') }}<span style=color:#65b9ff>{{ t('title_hl') }}</span>{{ t('title_post') }}</h1><p class=muted>{{ t('desc') }}</p>
+<style>
+.fwrap{display:flex;align-items:center;gap:8px;margin:18px 0}
+.fsl{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;flex:1;min-width:0;padding:4px}
+.fk{flex:0 0 170px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 10px;border:2px solid #35557f;border-radius:18px;background:#14263f;color:#fff;text-decoration:none;text-align:center}
+.fk span{font-size:38px}.fk small{opacity:.7}
+a.fk:hover,a.fk:focus-visible{border-color:#65b9ff}
+.fbtn{flex:0 0 40px;height:40px;padding:0;border-radius:50%}
+</style>
+{% set az = lang not in ['RU','EN'] %}
+<div class=fwrap><button type=button class=fbtn aria-label="prev" onclick="document.getElementById('fsl').scrollBy({left:-184})">‹</button>
+<div class=fsl id=fsl>
+{% for name, icon, ru, en in [('Azərbaycan dili','📖','Азербайджанский язык','Azerbaijani'),('İngilis dili','🇬🇧','Английский язык','English'),('Riyaziyyat','🧮','Математика','Mathematics'),('Fizika','⚛️','Физика','Physics'),('Kimya','🧪','Химия','Chemistry'),('Biologiya','🧬','Биология','Biology'),('Tarix','🏛️','История','History'),('Coğrafiya','🌍','География','Geography')] %}
+{% set title = name if az else (ru if lang=='RU' else en) %}
+{% if name in subjects %}<a class=fk href="{{ url_for('home', subject=name) }}#stats"><span>{{ icon }}</span><b>{{ title }}</b></a>
+{% else %}<div class=fk style="opacity:.55"><span>{{ icon }}</span><b>{{ title }}</b><small>{{ {"RU":"скоро","EN":"coming soon"}.get(lang,"tezliklə") }}</small></div>{% endif %}
+{% endfor %}
+</div>
+<button type=button class=fbtn aria-label="next" onclick="document.getElementById('fsl').scrollBy({left:184})">›</button></div>
 {% for m in get_flashed_messages() %}<p class=flash>{{m}}</p>{% endfor %}
 {% if demo %}<div class=warn>{{ t('demo_warn') }}</div>{% endif %}
 {% if user %}<p class=muted>{{ t('hello') }}, {{ user['name'] }}! {{ t('home_user_desc') }}</p>{% else %}<div class=card><h2>{{ t('guest_title') }}</h2><p class=muted>{{ t('guest_desc') }}</p><a class=btn href=/register>{{ t('nav_register') }}</a> <a class=btn href=/login style="background:#1c3452">{{ t('nav_login') }}</a></div>{% endif %}
 <div class=grid><div class=card><div class=muted>{{ t('records') }}</div><div class=metric>{{total}}</div></div><div class=card><div class=muted>{{ t('subjects') }}</div><div class=metric>3</div>{% for s in subjects %}{{ lab(s) }}{% if not loop.last %} · {% endif %}{% endfor %}</div><div class=card><div class=muted>{{ t('years') }}</div><div class=metric>2015–2026</div>{{ t('only_entered') }}</div></div>
-<div class=card><h2>{{ t('stats_title') }}</h2><form class=row><select name=subject><option value="">{{ t('all_subjects') }}</option>{% for s in subjects %}<option value="{{s}}" {% if subject==s %}selected{% endif %}>{{ lab(s) }}</option>{% endfor %}</select><select name=exam><option value="">{{ t('all_exams') }}</option>{% for e in exams %}<option value="{{e}}" {% if exam==e %}selected{% endif %}>{{ lab(e) }}</option>{% endfor %}</select><button>{{ t('analyze') }}</button></form>
+<div class=card id=stats><h2>{{ t('stats_title') }}</h2><form class=row><select name=subject><option value="">{{ t('all_subjects') }}</option>{% for s in subjects %}<option value="{{s}}" {% if subject==s %}selected{% endif %}>{{ lab(s) }}</option>{% endfor %}</select><select name=exam><option value="">{{ t('all_exams') }}</option>{% for e in exams %}<option value="{{e}}" {% if exam==e %}selected{% endif %}>{{ lab(e) }}</option>{% endfor %}</select><button>{{ t('analyze') }}</button></form>
 {% if stats %}<table><tr><th>{{ t('th_topic') }}</th><th>{{ t('th_count') }}</th><th>{{ t('th_share') }}</th><th>{{ t('th_priority') }}</th></tr>{% for x in stats %}<tr><td>{{x[0]}}</td><td>{{x[1]}}</td><td><div class=bar><i style="width:{{x[2]}}%"></i></div>{{x[2]}}%</td><td>{{x[3]}}</td></tr>{% endfor %}</table>{% else %}<p class=muted>{{ t('no_data') }}</p>{% endif %}
 <p class=muted>{{ t('priority_note') }}</p></div>
 <style>
@@ -2399,7 +2417,7 @@ Cavabı YALNIZ bu JSON formatında ver, başqa heç nə yazma:
 
 Qaydalar:
 - Ən çox {SOURCE_MAX_Q} sual qaytar; sual tapılmırsa və ya şəkil oxunmursa "questions" boş siyahı olsun. Sual uydurma.
-- "appearances": sualın (kind="exact"), eyni tipli oxşar sualın (kind="similar") düşdüyünü real xatırladığın imtahanlar. Ən çox 4 qeyd, ən əminindən başla.
+- "appearances": sualın (kind="exact"), eyni tipli oxşar sualın (kind="similar") düşdüyünü real xatırladığın imtahanlar. Üç imtahan növünün (9-cu, 11-ci, qəbul) HƏR BİRİNİ ayrıca yoxla və əsasın olan bütün illəri yaz. Ən çox 12 qeyd, ən əminindən başla. Siyahını doldurmaq üçün il uydurma.
 - Dəqiq bilməsən də, mövzuya və sualın üslubuna görə ən ehtimallı ili təxmin et və confidence="low" yaz. Variant və ya sual nömrəsi UYDURMA.
 - Konkret imtahan xatırlamırsansa, sualın proqram səviyyəsinə və çətinliyinə görə ən uyğun imtahanı kind="level", confidence="low" ilə, year sahəsində ən ehtimallı ili ver.
 - Əmin deyilsənsə confidence-i "low" yaz. Heç bir əsaslı təxmin yoxdursa "appearances" boş siyahı olsun.
@@ -2451,7 +2469,7 @@ def clean_questions(obj):
             trace.append(dict(exam=e["exam"], year=y, kind=kind, conf=conf))
         trace.sort(key=lambda x: (CONF_LEVELS.index(x["conf"]), x["year"] is None, -(x["year"] or 0)))
         out.append(dict(text=text, subject=subject, topic=str(q.get("topic") or "").strip()[:80],
-                        reason=str(q.get("reason") or "").strip()[:500], trace=trace[:4]))
+                        reason=str(q.get("reason") or "").strip()[:500], trace=trace[:12]))
     return out
 
 
@@ -2513,6 +2531,10 @@ textarea.note { width:100%; min-height:110px; resize:vertical; font-family:inher
       <b>{% if e.year %}{% if e.guess %}≈ {{ e.year }} ({{ {"AZ":"təxmin","RU":"предположение","EN":"guess"}.get(lang,"təxmin") }}){% else %}{{ e.year }} ✔{% endif %}{% else %}{{ t('src_year_unknown') }}{% endif %}</b> · {{ lab(e.exam) }}{% if e.exam == 'Qəbul imtahanı' %} ({{ t('src_block') }}){% endif %}
       <br><span class="chip {{ e.conf }}" style="margin:6px 8px 0 0">{{ t('src_conf_' ~ e.conf) }}</span><small>{{ t('src_kind_' ~ e.kind) }}</small>
     </div>
+    {% endfor %}
+    {% set tapilan = r.trace|map(attribute='exam')|list %}
+    {% for x in ['9-cu sinif buraxılış', '11-ci sinif buraxılış', 'Qəbul imtahanı'] if x not in tapilan %}
+    <div class="mrow"><b>{{ lab(x) }}</b>{% if x == 'Qəbul imtahanı' %} ({{ t('src_block') }}){% endif %} · <small>{{ {"RU":"данных нет","EN":"no data"}.get(lang,"məlumat tapılmadı") }}</small></div>
     {% endfor %}
     {% if r.reason %}<p class="muted" style="margin:8px 0 0">{{ r.reason }}</p>{% endif %}
   {% else %}
@@ -2720,10 +2742,10 @@ def verify_trace(questions):
             found = {(e, y) for e, y, body in index if len(sh & body) / len(sh) >= 0.7}
         if found:
             q["trace"] = [dict(exam=e, year=y, kind="exact", conf=CONF_LEVELS[0])
-                          for e, y in sorted(found, key=lambda x: -x[1])][:4]
+                          for e, y in sorted(found, key=lambda x: -x[1])][:12]
         else:  # bazada yoxdur: AI-nın ili "təxmin" kimi göstərilir
             for t in q["trace"]:
-                t.update(kind="level" if t["year"] is None else "similar", conf="low", guess=True)
+                t.update(kind="similar" if t["kind"] == "exact" else t["kind"], conf="low", guess=True)
     return questions
 
 
