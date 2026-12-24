@@ -721,7 +721,7 @@ div.sub-t{opacity:.5}
 <div>{% if user %}<a href="/profile">👤 {{ user["name"] }}</a><a href="/logout">{{ t('nav_logout') }}</a>{% else %}<a class=in href="/login">{{ t('nav_login') }}</a><a class=up href="/register">{{ t('nav_register') }}</a>{% endif %}"""+LANGLINKS+"""</div></div>
 <header class="hero"><h1>{{ t('title_pre') }}<span>{{ t('title_hl') }}</span>{{ t('title_post') }}</h1><p class="muted">{{ t('desc') }}</p></header>
 {% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}
-<nav class="seg"><a href="/textbook">{{ t('textbook_title') }}</a><a href="/textbook#formulas">{{ t('formula_bank') }}</a><a href="/quiz">{{ t('test_gen') }}</a><a href="/solve">{{ t('solve_title') }}</a><a href="/source">{{ t('src_title') }}</a></nav>
+<nav class="seg"><a href="/textbook">{{ t('textbook_title') }}</a><a href="/formulas">{{ t('formula_bank') }}</a><a href="/quiz">{{ t('test_gen') }}</a><a href="/solve">{{ t('solve_title') }}</a><a href="/source">{{ t('src_title') }}</a></nav>
 {% set az = lang not in ['RU','EN'] %}
 <div class="subs">
 {% for name, icon, ru, en in [('Azərbaycan dili','📖','Азербайджанский язык','Azerbaijani'),('İngilis dili','🔤','Английский язык','English'),('Riyaziyyat','🧮','Математика','Mathematics'),('Fizika','⚛️','Физика','Physics'),('Kimya','🧪','Химия','Chemistry'),('Biologiya','🧬','Биология','Biology'),('Tarix','🏛️','История','History'),('Coğrafiya','🌍','География','Geography')] %}
@@ -730,7 +730,7 @@ div.sub-t{opacity:.5}
 {% else %}<div class="sub-t"><span>{{ icon }}</span>{{ title }}<small>{{ {"RU":"скоро","EN":"coming soon"}.get(lang,"tezliklə") }}</small></div>{% endif %}
 {% endfor %}
 </div>
-<div class="card"><h2>{{ t('upload_title') }}</h2><p class="muted">{{ t('upload_private') }}</p><h3>{{ t('upload_pdf') }}</h3><form id=pdfForm action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_pdf') }}</h3><input type=hidden name=csrf_token value="{{ csrf_token() }}"><input type=hidden name=kind value=pdf><input type=hidden name=cloud_url value=""><input type=hidden name=cloud_name value=""><input type=file name=file accept=.pdf required><p><button>{{ t('upload_pdf_btn') }}</button> <small class=muted id=pdfMsg></small></p></form></div>
+<div class="card"><h2>{{ t('upload_title') }}</h2><p class="muted">{{ t('upload_private') }}</p><form id=pdfForm action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_pdf') }}</h3><input type=hidden name=csrf_token value="{{ csrf_token() }}"><input type=hidden name=kind value=pdf><input type=hidden name=cloud_url value=""><input type=hidden name=cloud_name value=""><input type=file name=file accept=.pdf required><p><button>{{ t('upload_pdf_btn') }}</button> <small class=muted id=pdfMsg></small></p></form><form action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_csv') }}</h3><input type=hidden name=csrf_token value="{{ csrf_token() }}"><input type=hidden name=kind value=csv><input type=file name=file accept=.csv required onchange='var f=this.files[0];if(f){if(f.size>4194304){alert({{ t("f_total_big")|tojson }}.replace("{mb}","4"));this.value=""}}'><p><button>{{ t('upload_csv_btn') }}</button></p><small class=muted>{{ t('csv_cols') }}</small></form></div>
 <p class=muted>{{ t('footer') }}</p></div><script>
 (function () {
   var form = document.getElementById("pdfForm");
@@ -771,53 +771,14 @@ TEXT="""<!doctype html><html lang="{{ lang|lower }}"><meta charset=utf-8><meta n
 </form>
 <form action="/generate-quiz" method="POST">
 
-    <label>{{ t('choose_subject') }}</label>
-    <select name="subject" id="quizSubject" required>
-        {% for s in subjects %}<option value="{{s}}">{{ lab(s) }}</option>{% endfor %}
-    </select>
-
-    <label>{{ t('choose_topic') }}</label>
-    <select name="topic" id="quizTopic" required></select>
-
     <button type="submit">🚀 {{ t('make_test_btn') }}</button>
 </form>
 
-<script>
-const topics = {{ topics|tojson }};
-
-const subject = document.getElementById("quizSubject");
-const topic = document.getElementById("quizTopic");
-
-function updateTopics() {
-    topic.innerHTML = "";
-
-    topics[subject.value].forEach(item => {
-        const option = document.createElement("option");
-        option.value = item[0];
-        option.textContent = item[1];
-        topic.appendChild(option);
-    });
-}
-
-subject.addEventListener("change", updateTopics);
-updateTopics();
-</script>
 
 {% if analysis %}
 <h3>{{ t('ai_results_h') }}</h3>
 <div class="analysis-result">{{analysis|safe}}</div>
 {% endif %}
-</div>
-<div class=card id=formulas>
-<h2>{{ t('formulas_h') }}</h2>
-{% for s,items in formulas.items() %}
-<h3>{{ lab(s) }}</h3>
-<ul>
-{% for a,b in items %}
-<li><b>{{ lab(a) }}:</b> {{ lab(b) }}</li>
-{% endfor %}
-</ul>
-{% endfor %}
 </div>
 </html>"""
 
@@ -931,6 +892,52 @@ def subject_page(slug):
     if name is None:
         return redirect("/")
     return render_template_string(SUBJECT_PAGE, name=name, topics=TOPICS[name], formulas=FORMULAS[name])
+
+
+# ================= FORMULA VƏ QAYDA BANKI =================
+BANK = {
+"Riyaziyyat": [
+("Faiz və nisbət", ["a ədədinin p%-i: a·p/100", "p%-i b olan ədəd: b·100/p", "a ədədi b-nin neçə faizidir: a/b·100", "p% artım: a(1+p/100); azalma: a(1−p/100)", "Tənasüb: a/b=c/d ⇒ a·d=b·c"]),
+("Qüvvət və kök", ["aᵐ·aⁿ=aᵐ⁺ⁿ; aᵐ/aⁿ=aᵐ⁻ⁿ", "(aᵐ)ⁿ=aᵐⁿ; a⁰=1 (a≠0); a⁻ⁿ=1/aⁿ", "√(ab)=√a·√b (a,b≥0); √(a²)=|a|"]),
+("Müxtəsər vurma", ["(a±b)²=a²±2ab+b²", "a²−b²=(a−b)(a+b)", "(a±b)³=a³±3a²b+3ab²±b³", "a³±b³=(a±b)(a²∓ab+b²)"]),
+("Kvadrat tənlik", ["ax²+bx+c=0 (a≠0), D=b²−4ac", "D>0 iki kök, D=0 bir kök, D<0 həqiqi kök yoxdur", "x=(−b±√D)/2a", "Viet: x₁+x₂=−b/a, x₁·x₂=c/a"]),
+("Silsilələr", ["Ədədi: aₙ=a₁+(n−1)d; Sₙ=(a₁+aₙ)·n/2", "Həndəsi: bₙ=b₁·qⁿ⁻¹; Sₙ=b₁(qⁿ−1)/(q−1), q≠1"]),
+("Həndəsə", ["Üçbucaq: S=a·h/2; bucaqların cəmi 180°", "Pifaqor: a²+b²=c²", "Kvadrat: S=a²; düzbucaqlı: S=a·b", "Paralelogram: S=a·h; trapesiya: S=(a+b)·h/2", "Dairə: S=πr²; çevrə: C=2πr", "Kub: V=a³; silindr: V=πr²h; konus: V=πr²h/3; kürə: V=4πr³/3"]),
+("Triqonometriya və loqarifm", ["sin²α+cos²α=1; tgα=sinα/cosα", "sin30°=1/2, sin45°=√2/2, sin60°=√3/2", "logₐ(xy)=logₐx+logₐy; logₐ(x/y)=logₐx−logₐy; logₐxⁿ=n·logₐx"]),
+("Hərəkət və ehtimal", ["s=v·t; orta sürət = bütün yol / bütün vaxt", "Ehtimal: P = əlverişli hallar / bütün hallar"])],
+"Azərbaycan dili": [
+("Fonetika və ahəng", ["Qalın saitlər: a, ı, o, u", "İncə saitlər: e, ə, i, ö, ü", "Ahəng qanunu: sözdə saitlər qalınlıq və incəliyə görə uyğunlaşır"]),
+("Nitq hissələri", ["Əsas: isim, sifət, say, əvəzlik, feil, zərf", "Köməkçi: qoşma, bağlayıcı, ədat", "Ayrıca: modal sözlər, nida"]),
+("İsmin halları", ["Adlıq: kim? nə? hara?", "Yiyəlik: -ın, -in, -un, -ün (saitdən sonra -nın...)", "Yönlük: -a, -ə; Təsirlik: -ı, -i, -u, -ü", "Yerlik: -da, -də; Çıxışlıq: -dan, -dən"]),
+("Feil: quruluş və növ", ["Quruluşca: sadə, düzəltmə, mürəkkəb", "Təsirli (nəyi? kimi?) və təsirsiz", "Növlər: məlum, məchul, qayıdış, qarşılıq-birgəlik, icbar", "Məchul və qayıdış: -ıl, -ın; qarşılıq: -ış; icbar: -dır, -t"]),
+("Təsriflənən formalar", ["Xəbər şəkli: -dı, -mış/-ib (keçmiş), -ır (indiki), -acaq, -ar (gələcək)", "Əmr: get, getsin; Arzu: -a, -ə", "Vacib: -malı, -məli; Lazım: -ası, -əsi", "Şərt: -sa, -sə; Davam: -maqda, -məkdə"]),
+("Təsriflənməyən formalar", ["Məsdər: -maq, -mək", "Feili sifət: -an/-ən, -mış, -acaq, -ar, -maz, -dığı, -malı, -ası", "Feili bağlama: -ıb, -araq, -a, -anda, -dıqda, -dıqca, -madan, -ınca, -alı, -arkən"]),
+("Sintaksis", ["Baş üzvlər: mübtəda, xəbər", "İkinci dərəcəli: tamamlıq, təyin, zərflik", "Mürəkkəb cümlə: tabesiz və tabeli"])],
+"İngilis dili": [
+("Present tenses", ["Simple: V1 / V-s (every day, usually)", "Continuous: am/is/are + V-ing (now)", "Perfect: have/has + V3 (just, already, yet)", "Perfect Continuous: have/has been + V-ing (for, since)"]),
+("Past tenses", ["Simple: V2 (yesterday, ago)", "Continuous: was/were + V-ing", "Perfect: had + V3", "Perfect Continuous: had been + V-ing"]),
+("Future", ["will + V1; be going to + V1", "Continuous: will be + V-ing", "Perfect: will have + V3 (by tomorrow)"]),
+("Conditionals", ["Zero: If + Present, Present", "First: If + Present, will + V1", "Second: If + Past, would + V1", "Third: If + had V3, would have V3"]),
+("Passive Voice", ["be + V3: The letter is written / was written", "Modal: modal + be + V3"]),
+("Modals", ["can: bacarıq; must: məcburiyyət; should: məsləhət", "may/might: ehtimal; mustn't: qadağa; needn't: ehtiyac yoxdur"]),
+("Comparison və articles", ["short: -er, the -est; long: more, the most", "good–better–best; bad–worse–worst", "a/an: ilk dəfə, tək sayılan; the: konkret olan"])],
+}
+
+BANK_PAGE = """<!doctype html><html lang="{{ lang|lower }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EXAMORA | {{ t('formula_bank') }}</title></head><body>""" + STYLE + """
+<div class="wrap"><div class="nav"><a href="/">{{ t('back_home') }}</a><div>""" + LANGLINKS + """</div></div>
+<h1 style="margin-top:28px">{{ t('formula_bank') }}</h1>
+<input id="q" type="search" placeholder="🔎 {{ {'RU':'Поиск','EN':'Search'}.get(lang,'Axtar: faiz, feil, passive') }}" style="width:100%;margin-bottom:16px">
+<div class="row" style="margin-bottom:20px">{% for s in bank %}<a class="btn" href="#s{{ loop.index }}">{{ lab(s) }}</a>{% endfor %}</div>
+{% for s, groups in bank.items() %}<section id="s{{ loop.index }}"><h2>{{ lab(s) }}</h2>
+{% for title, items in groups %}<details class="card" style="padding:16px 20px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:600">{{ title }}</summary><ul>{% for x in items %}<li>{{ x }}</li>{% endfor %}</ul></details>{% endfor %}</section>{% endfor %}
+</div><script>
+document.getElementById("q").oninput=function(){var v=this.value.toLocaleLowerCase("az");document.querySelectorAll("details").forEach(function(d){var hit=d.textContent.toLocaleLowerCase("az").indexOf(v)>-1;d.hidden=!hit;d.open=!!v&&hit})};
+</script></body></html>"""
+
+
+@app.route("/formulas")
+def formula_bank():
+    return render_template_string(BANK_PAGE, bank=BANK)
 
 
 @app.route("/")
@@ -1278,12 +1285,13 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 {% if result is none %}
     <form method="post" id="examForm">
         {% for q in questions %}
+        {% set qi = loop.index0 %}
         <section class="card question" hidden>
             <h3>{{ loop.index }}. {{ q.question }}</h3>
             {% for option in q.options %}
             <label class="option">
                 <input type="radio"
-                       name="q{{ loop.index0 }}"
+                       name="q{{ qi }}"
                        value="{{ loop.index0 }}">
                 {{ "ABCDE"[loop.index0] }}. {{ option }}
             </label>
@@ -1422,10 +1430,6 @@ def generate_quiz():
     text = doc_get("text").strip()
     if not text:
         flash(tr("f_uploadfirst"))
-        return redirect("/textbook")
-
-    if not subject or not topic:
-        flash(tr("f_pickboth"))
         return redirect("/textbook")
 
     if not text:
