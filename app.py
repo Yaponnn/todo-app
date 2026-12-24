@@ -652,321 +652,85 @@ def lang_url(l):
 def inject_globals():
     return dict(t=tr, lab=lab, lang=cur_lang(), langs=LANGS, user=current_user(), csrf_token=csrf_token, lang_url=lang_url)
 STYLE = """
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
-*, *::before, *::after {
-    box-sizing: border-box;
-}
-
-html {
-    scroll-behavior: smooth;
-}
-
-body {
-    margin: 0;
-    width: 100%;
-    min-height: 100vh;
-    background: #071322;
-    color: #eef5fc;
-    font-family: "Segoe UI", Arial, sans-serif;
-    font-size: 15px;
-    line-height: 1.6;
-}
-
-.wrap {
-    width: 94%;
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 28px 40px 48px;
-}
-
-.nav {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding: 6px 0 28px;
-    margin-bottom: 12px;
-    background: transparent;
-    border: 0;
-}
-
-.nav b {
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    color: #56b2ff;
-}
-
-.nav a {
-    color: #dce8f5;
-    text-decoration: none;
-    font-size: 14px;
-    margin-left: 22px;
-}
-
-.nav a:hover {
-    color: #56b2ff;
-}
-
-h1 {
-    font-size: clamp(34px, 4.2vw, 50px);
-    font-weight: 700;
-    line-height: 1.18;
-    letter-spacing: -0.02em;
-    margin: 12px 0 14px;
-    color: #f4f8fd;
-}
-
-h2 {
-    font-size: 20px;
-    font-weight: 700;
-    margin: 0 0 18px;
-    color: #f4f8fd;
-}
-
-h3 {
-    font-size: 14px;
-    font-weight: 600;
-    color: #96aec9;
-    margin: 0 0 8px;
-}
-
-p {
-    line-height: 1.65;
-    margin: 0 0 14px;
-}
-
-.muted {
-    color: #93abc7;
-    font-size: 14px;
-    line-height: 1.6;
-}
-
-.card {
-    width: 100%;
-    background: #0c1d33;
-    border: 1px solid #1c3452;
-    border-radius: 14px;
-    padding: 20px 22px;
-    margin-bottom: 20px;
-}
-
-.grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-    margin: 22px 0 24px;
-}
-
-.grid .card {
-    margin-bottom: 0;
-}
-
-.metric {
-    font-size: 32px;
-    font-weight: 700;
-    line-height: 1.2;
-    color: #f4f8fd;
-    margin: 6px 0 8px;
-}
-
-button, .btn {
-    background: #2589e8;
-    color: #ffffff;
-    border: 0;
-    border-radius: 8px;
-    padding: 10px 18px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-button:hover, .btn:hover {
-    background: #1d76cc;
-}
-
-select, input, textarea {
-    background: #081526;
-    color: #e9f1fa;
-    border: 1px solid #243e5e;
-    border-radius: 8px;
-    padding: 10px 12px;
-    font-size: 14px;
-    max-width: 100%;
-}
-
-select:focus, input:focus, textarea:focus {
-    outline: none;
-    border-color: #3b9eff;
-}
-
-input[type=radio] {
-    accent-color: #3b9eff;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 14px;
-}
-
-td, th {
-    text-align: left;
-    padding: 12px 14px;
-    border-bottom: 1px solid #182d48;
-    font-size: 14px;
-}
-
-th {
-    color: #9cb3ce;
-    font-weight: 600;
-}
-
-.row {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    align-items: center;
-}
-
-.bar {
-    height: 7px;
-    background: #192f4b;
-    border-radius: 999px;
-    overflow: hidden;
-}
-
-.bar i {
-    display: block;
-    height: 7px;
-    background: #3b9eff;
-    border-radius: 999px;
-}
-
-label {
-    display: block;
-    margin: 12px 0;
-    font-size: 14px;
-}
-
-.flash {
-    background: #241f11;
-    border: 1px solid #594a1e;
-    color: #e6d39a;
-    padding: 14px 18px;
-    border-radius: 10px;
-    font-size: 14px;
-    line-height: 1.55;
-    margin: 18px 0 22px;
-}
-
-@media(max-width: 900px) {
-    .wrap {
-        width: 96%;
-        padding: 20px 24px 40px;
-    }
-
-    .grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media(max-width: 600px) {
-    .wrap {
-        width: 100%;
-        padding: 16px 16px 36px;
-    }
-
-    .grid {
-        grid-template-columns: 1fr;
-        gap: 14px;
-    }
-
-    .card {
-        padding: 16px;
-        border-radius: 12px;
-    }
-
-    .nav {
-        padding: 4px 0 20px;
-    }
-
-    .nav a {
-        margin-left: 12px;
-    }
-
-    table {
-        font-size: 13px;
-    }
-
-    td, th {
-        padding: 10px 8px;
-    }
-}
+:root{color-scheme:dark;--bg:#090a17;--card:#12142a;--field:#0d0f22;--line:#282b4d;--text:#f0f1fb;--soft:#a3a7c9;--accent:#a78bfa;--grad:linear-gradient(105deg,#7c3aed,#2563eb)}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;color:var(--text);font:400 15px/1.65 Inter,system-ui,sans-serif;background:radial-gradient(55rem 35rem at 50% -10%,rgba(124,58,237,.24),transparent 65%),var(--bg)}
+.wrap{width:100%;max-width:1160px;margin:0 auto;padding:0 20px 56px}
+a{color:var(--accent)}
+.nav{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;min-height:72px;padding:12px 0;border-bottom:1px solid var(--line)}
+.nav>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.nav a{color:var(--soft);text-decoration:none;font-weight:500;padding:8px 6px}
+.nav a:hover{color:var(--text)}
+.nav a.in,.nav a.up{padding:9px 18px;border-radius:10px;border:1px solid var(--line);color:var(--text)}
+.nav a.up{background:var(--grad);border-color:transparent;color:#fff}
+.hero{text-align:center;padding:64px 0 28px}
+.hero p{max-width:54ch;margin:0 auto}
+h1{font-size:clamp(34px,6.5vw,64px);font-weight:800;line-height:1.1;letter-spacing:-.035em;margin:0 0 18px}
+h1 span{color:var(--accent)!important}
+h2{font-size:21px;letter-spacing:-.02em;margin:0 0 16px}
+h3{font-size:15px;margin:0 0 8px}
+.muted{color:var(--soft)}
+.card{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;margin-bottom:20px;box-shadow:0 24px 48px -36px #000}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px;margin:22px 0}
+.grid>*{min-width:0}.grid .card{margin:0}
+.metric{font-size:34px;font-weight:800}
+button,.btn{display:inline-block;min-height:44px;padding:10px 20px;border:0;border-radius:10px;background:var(--grad);color:#fff;font:600 14px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:transform .2s,filter .2s}
+button:hover,.btn:hover{filter:brightness(1.12);transform:translateY(-2px)}
+button:disabled{opacity:.5;transform:none}
+select,input,textarea{max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--text);font:15px Inter,system-ui,sans-serif}
+input[type=radio]{min-height:0;accent-color:#8b5cf6}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label{display:block;margin:12px 0}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+td,th{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:8px;background:var(--grad)}
+.flash,.warn{margin:18px 0;padding:13px 16px;border-radius:12px;border:1px solid #5c4a20;background:#221d11;color:#f1d99d}
+@media(max-width:600px){.wrap{padding:0 14px 40px}.card{padding:18px}.hero{padding-top:40px}select,input,textarea{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 """
 
 
-LANGLINKS = """{% for code, flag in [('AZ','🇦🇿'),('RU','🇷🇺'),('EN','🇬🇧')] %}<a href="{{ lang_url(code) }}"{% if lang==code %} style="font-weight:bold;text-decoration:underline"{% endif %}>{{ flag }} {{ code }}</a> {% endfor %}"""
-LANGBAR = '<div style="display:flex;gap:12px;justify-content:flex-end;margin:8px 0">' + LANGLINKS + '</div>'
+LANGLINKS = """<span style="display:inline-flex;gap:2px;padding:3px;border:1px solid #282b4d;border-radius:12px">{% for code in ['AZ','RU','EN'] %}<a href="{{ lang_url(code) }}" style="margin:0;padding:5px 12px;border-radius:9px;text-decoration:none;{% if lang==code %}background:#7c3aed;color:#fff{% endif %}">{{ code }}</a>{% endfor %}</span>"""
+LANGBAR = '<div style="display:flex;justify-content:flex-end;margin:8px 0">' + LANGLINKS + '</div>'
 
 
 HOME = """<!doctype html>
-<html lang="{{ lang|lower }}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EXAMORA</title>
-</head>
+<html lang="{{ lang|lower }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EXAMORA</title></head>
 <body>
 """+STYLE+"""
-<div class="wrap">
-<div class="nav">
-    <b><img src="/logo.png?v=2" alt="EXAMORA" width="36" height="36" style="vertical-align:middle;margin-right:8px"><span style="background:linear-gradient(180deg,#ffaf73,#ff5f8c);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:22px;font-weight:800;vertical-align:middle">EXAMORA</span></b>
-    <div>{% if user %}<a href="/profile">👤 {{ user["name"] }}</a><a href="/logout">{{ t('nav_logout') }}</a>{% else %}<a href="/login">{{ t('nav_login') }}</a><a href="/register">{{ t('nav_register') }}</a>{% endif %}<span style="margin-left:22px">"""+LANGLINKS+"""</span></div>
-</div>
-<h1>{{ t('title_pre') }}<span style=color:#65b9ff>{{ t('title_hl') }}</span>{{ t('title_post') }}</h1><p class=muted>{{ t('desc') }}</p>
 <style>
-.fwrap{display:flex;align-items:center;gap:8px;margin:18px 0}
-.fsl{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;flex:1;min-width:0;padding:4px}
-.fk{flex:0 0 170px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 10px;border:2px solid #35557f;border-radius:18px;background:#14263f;color:#fff;text-decoration:none;text-align:center}
-.fk span{font-size:38px}.fk small{opacity:.7}
-a.fk:hover,a.fk:focus-visible{border-color:#65b9ff}
-.fbtn{flex:0 0 40px;height:40px;padding:0;border-radius:50%}
+.seg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:4px;margin:0 0 40px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.seg a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px 10px;border-radius:10px;color:var(--text);text-align:center;text-decoration:none;font-weight:600;font-size:14px;line-height:1.3}
+.seg a:hover{background:var(--grad)}
+.subs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:32px}
+.sub-t{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:128px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--text);text-decoration:none;text-align:center;font-weight:600}
+.sub-t span{font-size:32px}.sub-t small{color:var(--soft);font-weight:400}
+a.sub-t:hover{border-color:var(--accent)}
+div.sub-t{opacity:.5}
+@media(max-width:800px){.seg{grid-template-columns:1fr 1fr}.seg a:last-child{grid-column:1/-1}.subs{grid-template-columns:1fr 1fr}}
 </style>
+<div class="wrap">
+<div class="nav"><a href="/" style="display:flex;align-items:center;gap:8px;color:var(--text);font-size:20px;font-weight:800"><img src="/logo.png?v=2" alt="" width="34" height="34">EXAMORA</a>
+<div>{% if user %}<a href="/profile">👤 {{ user["name"] }}</a><a href="/logout">{{ t('nav_logout') }}</a>{% else %}<a class=in href="/login">{{ t('nav_login') }}</a><a class=up href="/register">{{ t('nav_register') }}</a>{% endif %}"""+LANGLINKS+"""</div></div>
+<header class="hero"><h1>{{ t('title_pre') }}<span>{{ t('title_hl') }}</span>{{ t('title_post') }}</h1><p class="muted">{{ t('desc') }}</p></header>
+{% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}
+<nav class="seg"><a href="/textbook">{{ t('textbook_title') }}</a><a href="/textbook#formulas">{{ t('formula_bank') }}</a><a href="/quiz">{{ t('test_gen') }}</a><a href="/solve">{{ t('solve_title') }}</a><a href="/source">{{ t('src_title') }}</a></nav>
 {% set az = lang not in ['RU','EN'] %}
-<div class=fwrap><button type=button class=fbtn aria-label="prev" onclick="document.getElementById('fsl').scrollBy({left:-184})">‹</button>
-<div class=fsl id=fsl>
-{% for name, icon, ru, en in [('Azərbaycan dili','📖','Азербайджанский язык','Azerbaijani'),('İngilis dili','🇬🇧','Английский язык','English'),('Riyaziyyat','🧮','Математика','Mathematics'),('Fizika','⚛️','Физика','Physics'),('Kimya','🧪','Химия','Chemistry'),('Biologiya','🧬','Биология','Biology'),('Tarix','🏛️','История','History'),('Coğrafiya','🌍','География','Geography')] %}
+<div class="subs">
+{% for name, icon, ru, en in [('Azərbaycan dili','📖','Азербайджанский язык','Azerbaijani'),('İngilis dili','🔤','Английский язык','English'),('Riyaziyyat','🧮','Математика','Mathematics'),('Fizika','⚛️','Физика','Physics'),('Kimya','🧪','Химия','Chemistry'),('Biologiya','🧬','Биология','Biology'),('Tarix','🏛️','История','History'),('Coğrafiya','🌍','География','Geography')] %}
 {% set title = name if az else (ru if lang=='RU' else en) %}
-{% if name in subjects %}<a class=fk href="{{ url_for('home', subject=name) }}#stats"><span>{{ icon }}</span><b>{{ title }}</b></a>
-{% else %}<div class=fk style="opacity:.55"><span>{{ icon }}</span><b>{{ title }}</b><small>{{ {"RU":"скоро","EN":"coming soon"}.get(lang,"tezliklə") }}</small></div>{% endif %}
+{% if name in subjects %}<a class="sub-t" href="{{ url_for('subject_page', slug=slugs[name]) }}"><span>{{ icon }}</span>{{ title }}</a>
+{% else %}<div class="sub-t"><span>{{ icon }}</span>{{ title }}<small>{{ {"RU":"скоро","EN":"coming soon"}.get(lang,"tezliklə") }}</small></div>{% endif %}
 {% endfor %}
 </div>
-<button type=button class=fbtn aria-label="next" onclick="document.getElementById('fsl').scrollBy({left:184})">›</button></div>
-{% for m in get_flashed_messages() %}<p class=flash>{{m}}</p>{% endfor %}
-{% if demo %}<div class=warn>{{ t('demo_warn') }}</div>{% endif %}
-{% if user %}<p class=muted>{{ t('hello') }}, {{ user['name'] }}! {{ t('home_user_desc') }}</p>{% else %}<div class=card><h2>{{ t('guest_title') }}</h2><p class=muted>{{ t('guest_desc') }}</p><a class=btn href=/register>{{ t('nav_register') }}</a> <a class=btn href=/login style="background:#1c3452">{{ t('nav_login') }}</a></div>{% endif %}
-<div class=grid><div class=card><div class=muted>{{ t('records') }}</div><div class=metric>{{total}}</div></div><div class=card><div class=muted>{{ t('subjects') }}</div><div class=metric>3</div>{% for s in subjects %}{{ lab(s) }}{% if not loop.last %} · {% endif %}{% endfor %}</div><div class=card><div class=muted>{{ t('years') }}</div><div class=metric>2015–2026</div>{{ t('only_entered') }}</div></div>
-<div class=card id=stats><h2>{{ t('stats_title') }}</h2><form class=row><select name=subject><option value="">{{ t('all_subjects') }}</option>{% for s in subjects %}<option value="{{s}}" {% if subject==s %}selected{% endif %}>{{ lab(s) }}</option>{% endfor %}</select><select name=exam><option value="">{{ t('all_exams') }}</option>{% for e in exams %}<option value="{{e}}" {% if exam==e %}selected{% endif %}>{{ lab(e) }}</option>{% endfor %}</select><button>{{ t('analyze') }}</button></form>
-{% if stats %}<table><tr><th>{{ t('th_topic') }}</th><th>{{ t('th_count') }}</th><th>{{ t('th_share') }}</th><th>{{ t('th_priority') }}</th></tr>{% for x in stats %}<tr><td>{{x[0]}}</td><td>{{x[1]}}</td><td><div class=bar><i style="width:{{x[2]}}%"></i></div>{{x[2]}}%</td><td>{{x[3]}}</td></tr>{% endfor %}</table>{% else %}<p class=muted>{{ t('no_data') }}</p>{% endif %}
-<p class=muted>{{ t('priority_note') }}</p></div>
-<style>
-.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-bottom:20px}
-.menu .card{display:flex;flex-direction:column;margin:0}
-.menu h2{font-size:19px;margin-top:0}
-.menu .btn{margin-top:auto;text-align:center}
-</style>
-<div class=menu>
-<div class=card><h2>📘 {{ t('textbook_title') }}</h2><p class=muted>{{ t('textbook_desc') }}</p><a class=btn href="/textbook">{{ t('btn_open') }}</a></div>
-<div class=card><h2>🧮 {{ t('formula_bank') }}</h2><p class=muted>{{ t('formula_desc') }}</p><a class=btn href="/textbook#formulas">{{ t('btn_view') }}</a></div>
-<div class=card><h2>✍️ {{ t('test_gen') }}</h2><p class=muted>{{ t('test_gen_desc') }}</p><a class=btn href="/quiz">{{ t('btn_start') }}</a></div>
-<div class=card><span style="align-self:flex-start;background:linear-gradient(90deg,#ffaf73,#ff5f8c);color:#1a0818;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;margin-bottom:10px">✨ {{ {"RU":"Поддержка искусственного интеллекта","EN":"AI support"}.get(lang,"Süni İntellekt dəstəyi") }}</span><h2>📷 {{ t('solve_title') }}</h2><p class=muted>{{ t('solve_desc') }}</p><a class=btn href="/solve">{{ t('btn_open') }}</a></div>
-<div class=card><h2>🔎 {{ t('src_title') }}</h2><p class=muted>{{ t('src_desc') }}</p><a class=btn href="/source">{{ t('btn_open') }}</a></div>
-</div>
-<div class=card><h2>{{ t('upload_title') }}</h2><p class=muted>{{ t('upload_private') }}</p><div class=grid><form id=pdfForm action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_pdf') }}</h3><input type=hidden name=csrf_token value="{{ csrf_token() }}"><input type=hidden name=kind value=pdf><input type=hidden name=cloud_url value=""><input type=hidden name=cloud_name value=""><input type=file name=file accept=.pdf required><p><button>{{ t('upload_pdf_btn') }}</button> <small class=muted id=pdfMsg></small></p></form><form action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_csv') }}</h3><input type=hidden name=csrf_token value="{{ csrf_token() }}"><input type=hidden name=kind value=csv><input type=file name=file accept=.csv required onchange='var f=this.files[0];if(f){if(f.size>4194304){alert({{ t("f_total_big")|tojson }}.replace("{mb}","4"));this.value=""}}'><p><button>{{ t('upload_csv_btn') }}</button></p><small class=muted>{{ t('csv_cols') }}</small></form></div></div>
+<div class="card"><h2>{{ t('upload_title') }}</h2><p class="muted">{{ t('upload_private') }}</p><h3>{{ t('upload_pdf') }}</h3><form id=pdfForm action=/upload method=post enctype=multipart/form-data><h3>{{ t('upload_pdf') }}</h3><input type=hidden name=csrf_token value="{{ csrf_token() }}"><input type=hidden name=kind value=pdf><input type=hidden name=cloud_url value=""><input type=hidden name=cloud_name value=""><input type=file name=file accept=.pdf required><p><button>{{ t('upload_pdf_btn') }}</button> <small class=muted id=pdfMsg></small></p></form></div>
 <p class=muted>{{ t('footer') }}</p></div><script>
 (function () {
   var form = document.getElementById("pdfForm");
@@ -1150,6 +914,25 @@ def rows():
     return list(csv.DictReader(io.StringIO(content)))
 
 
+SUBJECT_SLUGS = {"Azərbaycan dili": "azerbaycan-dili", "İngilis dili": "ingilis-dili", "Riyaziyyat": "riyaziyyat"}
+
+SUBJECT_PAGE = """<!doctype html><html lang="{{ lang|lower }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EXAMORA | {{ lab(name) }}</title></head><body>""" + STYLE + """
+<div class="wrap"><div class="nav"><a href="/">{{ t('back_home') }}</a><div>""" + LANGLINKS + """</div></div>
+<header style="padding:32px 0 12px"><h1>{{ lab(name) }}</h1></header>
+<form method="post" action="/quiz" class="row" style="margin-bottom:24px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="subject" value="{{ name }}"><button>{{ t('btn_start') }} · {{ t('nav_quiz') }}</button><a class="btn" href="/textbook">{{ t('nav_textbook') }}</a><a class="btn" href="/source">{{ t('src_title') }}</a></form>
+<div class="card"><h2>{{ t('th_topic') }}</h2><div class="row">{% for x in topics %}<span style="padding:8px 14px;border:1px solid #282b4d;border-radius:10px">{{ lab(x) }}</span>{% endfor %}</div></div>
+<div class="card"><h2>{{ t('formula_bank') }}</h2><table>{% for n, f in formulas %}<tr><td>{{ lab(n) }}</td><td>{{ lab(f) }}</td></tr>{% endfor %}</table></div>
+</div></body></html>"""
+
+
+@app.route("/fenn/<slug>")
+def subject_page(slug):
+    name = next((n for n, v in SUBJECT_SLUGS.items() if v == slug), None)
+    if name is None:
+        return redirect("/")
+    return render_template_string(SUBJECT_PAGE, name=name, topics=TOPICS[name], formulas=FORMULAS[name])
+
+
 @app.route("/")
 def home():
     data = rows()
@@ -1180,6 +963,7 @@ def home():
     return render_template_string(
         HOME,
         subjects=list(FORMULAS),
+        slugs=SUBJECT_SLUGS,
         exams=EXAMS,
         subject=sub,
         exam=exam,
@@ -1801,8 +1585,8 @@ AUTH_PAGE = """<!doctype html>
 <button type="submit" style="width:100%;margin-top:8px">{{ title }}</button>
 </form>
 <p class="muted" style="margin:16px 0 0">
-{% if mode == 'register' %}{{ t('have_account') }} <a href="/login{{ '?next=' ~ (next|urlencode) if next else '' }}" style="color:#56b2ff">{{ t('nav_login') }}</a>
-{% else %}{{ t('no_account') }} <a href="/register{{ '?next=' ~ (next|urlencode) if next else '' }}" style="color:#56b2ff">{{ t('nav_register') }}</a>{% endif %}
+{% if mode == 'register' %}{{ t('have_account') }} <a href="/login{{ '?next=' ~ (next|urlencode) if next else '' }}" style="color:#a78bfa">{{ t('nav_login') }}</a>
+{% else %}{{ t('no_account') }} <a href="/register{{ '?next=' ~ (next|urlencode) if next else '' }}" style="color:#a78bfa">{{ t('nav_register') }}</a>{% endif %}
 </p>
 </div></div></body></html>"""
 
@@ -2052,30 +1836,30 @@ SOLVE_PAGE = """<!doctype html>
 .swrap { max-width: 900px; margin: 0 auto; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .drop { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px;
-        padding:34px 18px; margin:0; border:2px dashed #2b4a72; border-radius:14px; background:#081526;
+        padding:34px 18px; margin:0; border:2px dashed #2b4a72; border-radius:14px; background:#0d0f22;
         cursor:pointer; transition:.15s; }
-.drop:hover, .drop.over, .drop:focus-within { border-color:#3b9eff; background:#0b1d33; }
+.drop:hover, .drop.over, .drop:focus-within { border-color:#8b5cf6; background:#0b1d33; }
 .drop .ic { font-size:38px; line-height:1; }
 .drop b { font-size:15px; color:#f4f8fd; }
 .previews { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:12px; margin-top:16px; }
 .previews:empty { display:none; }
-.pv { position:relative; background:#081526; border:1px solid #243e5e; border-radius:10px; padding:8px; text-align:center; }
-.pv .thumb { height:96px; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:6px; background:#0c1d33; font-size:34px; }
+.pv { position:relative; background:#0d0f22; border:1px solid #282b4d; border-radius:10px; padding:8px; text-align:center; }
+.pv .thumb { height:96px; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:6px; background:#12142a; font-size:34px; }
 .pv img { max-width:100%; max-height:96px; object-fit:contain; }
-.pv small { display:block; margin-top:6px; color:#93abc7; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pv small { display:block; margin-top:6px; color:#a3a7c9; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .pv button { position:absolute; top:4px; right:4px; width:24px; height:24px; padding:0; border-radius:50%; background:#e5586e; font-size:14px; line-height:24px; }
 .pv button:hover { background:#c9445a; }
 textarea.note { width:100%; min-height:130px; resize:vertical; font-family:inherit; line-height:1.55; }
 .go { width:100%; padding:14px; font-size:15px; margin-top:14px; }
 .go:disabled { opacity:.5; cursor:not-allowed; }
-.answer h1, .answer h2 { font-size:20px; margin:22px 0 10px; padding-top:14px; border-top:1px solid #1c3452; color:#f4f8fd; }
+.answer h1, .answer h2 { font-size:20px; margin:22px 0 10px; padding-top:14px; border-top:1px solid #282b4d; color:#f4f8fd; }
 .answer h1:first-child, .answer h2:first-child { border-top:0; padding-top:0; margin-top:0; }
 .answer h3 { font-size:16px; color:#cfe0f3; }
 .answer ul, .answer ol { padding-left:22px; margin:0 0 14px; }
 .answer li { margin-bottom:6px; }
 .answer strong { color:#8fd0ff; }
-.answer code { background:#081526; padding:2px 6px; border-radius:5px; }
-.answer pre { background:#081526; padding:12px; border-radius:8px; overflow:auto; }
+.answer code { background:#0d0f22; padding:2px 6px; border-radius:5px; }
+.answer pre { background:#0d0f22; padding:12px; border-radius:8px; overflow:auto; }
 .answer table { margin:10px 0; }
 .warn2 { color:#e6d39a; font-size:13px; margin:14px 0 0; }
 </style>
@@ -2482,16 +2266,16 @@ SOURCE_PAGE = r"""<!doctype html>
 .swrap { max-width: 900px; margin: 0 auto; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .drop { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px;
-        padding:34px 18px; margin:0; border:2px dashed #2b4a72; border-radius:14px; background:#081526; cursor:pointer; transition:.15s; }
-.drop:hover, .drop.over, .drop:focus-within { border-color:#3b9eff; background:#0b1d33; }
+        padding:34px 18px; margin:0; border:2px dashed #2b4a72; border-radius:14px; background:#0d0f22; cursor:pointer; transition:.15s; }
+.drop:hover, .drop.over, .drop:focus-within { border-color:#8b5cf6; background:#0b1d33; }
 .drop .ic { font-size:38px; line-height:1; }
 .drop b { font-size:15px; color:#f4f8fd; }
 .previews { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:12px; margin-top:16px; }
 .previews:empty { display:none; }
-.pv { position:relative; background:#081526; border:1px solid #243e5e; border-radius:10px; padding:8px; text-align:center; }
-.pv .thumb { height:96px; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:6px; background:#0c1d33; font-size:34px; }
+.pv { position:relative; background:#0d0f22; border:1px solid #282b4d; border-radius:10px; padding:8px; text-align:center; }
+.pv .thumb { height:96px; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:6px; background:#12142a; font-size:34px; }
 .pv img { max-width:100%; max-height:96px; object-fit:contain; }
-.pv small { display:block; margin-top:6px; color:#93abc7; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pv small { display:block; margin-top:6px; color:#a3a7c9; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .pv button { position:absolute; top:4px; right:4px; width:24px; height:24px; padding:0; border-radius:50%; background:#e5586e; font-size:14px; line-height:24px; }
 textarea.note { width:100%; min-height:110px; resize:vertical; font-family:inherit; line-height:1.55; }
 .go { width:100%; padding:14px; font-size:15px; margin-top:14px; }
@@ -2500,10 +2284,10 @@ textarea.note { width:100%; min-height:110px; resize:vertical; font-family:inher
 .chip.high { background:#12402e; border-color:#2f8f62; color:#aef0cc; }
 .chip.medium { background:#3f3712; border-color:#9c8a2d; color:#f1e29b; }
 .sub { margin:16px 0 6px; font-size:15px; color:#f4f8fd; }
-.mrow { padding:10px 12px; margin:8px 0; border-radius:10px; background:#081526; border:1px solid #1c3452; }
+.mrow { padding:10px 12px; margin:8px 0; border-radius:10px; background:#0d0f22; border:1px solid #282b4d; }
 .mrow.same { border-color:#2f8f62; }
-.mrow small { color:#93abc7; }
-.qbox { white-space:pre-wrap; background:#081526; border:1px solid #1c3452; border-radius:10px; padding:12px; color:#dbe8f7; }
+.mrow small { color:#a3a7c9; }
+.qbox { white-space:pre-wrap; background:#0d0f22; border:1px solid #282b4d; border-radius:10px; padding:12px; color:#dbe8f7; }
 .warn2 { color:#e6d39a; font-size:13px; margin:14px 0 0; }
 </style>
 <div class="wrap swrap">
@@ -3225,6 +3009,7 @@ def harden(resp):
             parts[i] = re.sub(r"\n\s+", "\n", re.sub(r"<!--.*?-->", "", parts[i], flags=re.S))
         resp.set_data("".join(parts))
     return resp
+
 
 
 if __name__=="__main__": app.run(debug=False)
