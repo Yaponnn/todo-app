@@ -7,6 +7,11 @@ from flask import session
 import os
 import csv
 import secrets
+import hashlib
+import smtplib
+import time
+from email.message import EmailMessage
+from itsdangerous import URLSafeSerializer, BadSignature
 import random
 from datetime import datetime, timedelta, timezone
 import sqlite3
@@ -50,7 +55,8 @@ ENV_PATH = _find_env()
 # utf-8-sig: Notepad-in əlavə etdiyi gizli BOM simvolunu atır (əks halda ilk açarın adı pozulur)
 load_dotenv(ENV_PATH, override=True, encoding="utf-8-sig")
 app.secret_key = os.getenv("SECRET_KEY", "demo-key")
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  PERMANENT_SESSION_LIFETIME=timedelta(days=180))
 
 
 def _clean(v):
@@ -452,6 +458,13 @@ CREATE TABLE IF NOT EXISTS user_docs(
     content TEXT NOT NULL,
     created TEXT NOT NULL,
     PRIMARY KEY (user_id, kind)
+);
+CREATE TABLE IF NOT EXISTS admin_fails(
+    ip TEXT NOT NULL,
+    ts INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mail_optout(
+    user_id INTEGER PRIMARY KEY
 );
 CREATE TABLE IF NOT EXISTS quiz_cache(
     id TEXT PRIMARY KEY,
@@ -1585,7 +1598,8 @@ AUTH_PAGE = """<!doctype html>
 <label>{{ t('email') }}<br><input type="email" name="email" value="{{ form.get('email','') }}" maxlength="120" required style="width:100%"></label>
 <label>{{ t('password') }}<br><input type="password" name="password" minlength="{{ 6 if mode == 'register' else 1 }}" required style="width:100%"
  autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}"></label>
-{% if mode == 'register' %}<p class="muted">{{ t('password_hint') }}</p>{% endif %}
+{% if mode == 'register' %}<p class="muted">{{ t('password_hint') }}</p>
+<p class="muted">Qeydiyyatdan keçməklə Examora xəbərlərini e-poçtla almağa razılaşırsan. İstənilən vaxt imtina edə bilərsən.</p>{% endif %}
 <button type="submit" style="width:100%;margin-top:8px">{{ title }}</button>
 </form>
 <p class="muted" style="margin:16px 0 0">
@@ -1673,6 +1687,7 @@ def register():
         if lang:
             session["lang"] = lang
         session["uid"] = cur.lastrowid
+        session.permanent = True
         flash(tr("a_welcome").format(name=name))
         return redirect(safe_next(nxt))
     return render_template_string(AUTH_PAGE, mode="register", title=tr("register_title"), form={}, next=nxt)
@@ -1698,6 +1713,7 @@ def login():
         if lang:
             session["lang"] = lang
         session["uid"] = row["id"]
+        session.permanent = True
         flash(tr("a_logged_in"))
         return redirect(safe_next(nxt))
     return render_template_string(AUTH_PAGE, mode="login", title=tr("nav_login"), form={}, next=nxt)
@@ -1732,6 +1748,194 @@ def profile():
         avg=round(sum(pcts) / len(pcts)) if pcts else 0,
         best=max(pcts) if pcts else 0,
         by_subject=by_subject)
+
+
+# ================= ADMIN PANELİ VƏ E-POÇT =================
+
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "").strip()
+# Admin panelinin gizli yolu, məsələn: idare-7fk29qx
+ADMIN_PATH = "/" + (re.sub(r"[^A-Za-z0-9_-]", "", os.getenv("ADMIN_PATH", "")) or "admin")
+MAX_FAILS, FAIL_WINDOW = 5, 15 * 60
+MAIL_USER = os.getenv("MAIL_USER", "").strip()
+MAIL_APP_PASSWORD = os.getenv("MAIL_APP_PASSWORD", "").replace(" ", "")
+SITE_URL = os.getenv("SITE_URL", "").strip().rstrip("/")
+MAIL_BATCH = 20  # Vercel vaxt limitinə görə hissə-hissə göndərilir
+
+
+def admin_enabled():
+    return len(ADMIN_PASSWORD) >= 10
+
+
+def admin_required(view):
+    @wraps(view)
+    def wrapper(*a, **kw):
+        tag = hashlib.sha256(ADMIN_PASSWORD.encode()).hexdigest()
+        if not admin_enabled() or session.get("admin") != tag:
+            return redirect(url_for("admin_login"))
+        return view(*a, **kw)
+    return wrapper
+
+
+ADMIN_HEAD = """<!doctype html><html lang="az"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>EXAMORA | Admin</title></head><body>""" + STYLE + """<div class="wrap">
+{% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}"""
+
+ADMIN_LOGIN_PAGE = ADMIN_HEAD + """<h1>Admin girişi</h1><div class="card">
+<form method="post"><input type="password" name="password" required style="width:100%">
+<button style="margin-top:8px">Daxil ol</button></form></div></div></body></html>"""
+
+ADMIN_PAGE = ADMIN_HEAD + """<h1>Admin paneli</h1>
+<p>Qeydiyyatdan keçən: <b>{{ users|length }}</b> · <a href="{{ base }}/export">CSV yüklə</a> · <a href="{{ base }}/logout">Çıxış</a></p>
+<div class="card" style="overflow-x:auto"><table>
+<tr><th>#</th><th>Ad</th><th>E-poçt</th><th>Tarix</th><th>Test</th><th>Xəbər</th></tr>
+{% for u in users %}<tr><td>{{ u['id'] }}</td><td>{{ u['name'] }}</td><td>{{ u['email'] }}</td><td>{{ u['created'] }}</td>
+<td>{{ u['tests'] }}</td><td>{{ 'imtina' if u['optout'] else 'bəli' }}</td></tr>{% endfor %}
+</table></div>
+<div class="card"><h2>Hamıya e-poçt</h2>
+<p class="muted">Mətndə {ad} yazsan, istifadəçinin adı ilə əvəz olunacaq.</p>
+<form method="post" action="{{ base }}/send">
+<input type="hidden" name="after" value="{{ after }}">
+<input type="text" name="subject" value="{{ subject }}" required style="width:100%">
+<textarea name="body" rows="7" required style="width:100%">{{ body }}</textarea>
+<label><input type="checkbox" name="test" value="1"> Əvvəlcə yalnız özümə sınaq göndər</label><br>
+<button style="margin-top:8px">{{ 'Növbəti hissəni göndər' if after else 'Göndər' }}</button>
+</form></div></div></body></html>"""
+
+
+def admin_view(after=0, subject=None, body=None):
+    users = db().execute(
+        "SELECT u.id, u.name, u.email, u.created, "
+        "(SELECT COUNT(*) FROM results r WHERE r.user_id=u.id) AS tests, "
+        "(SELECT COUNT(*) FROM mail_optout o WHERE o.user_id=u.id) AS optout "
+        "FROM users u ORDER BY u.id DESC").fetchall()
+    return render_template_string(
+        ADMIN_PAGE, base=ADMIN_PATH, users=users, after=after,
+        subject=subject or "Examora yeni ilinizi təbrik edir! 🎄",
+        body=body or "Salam, {ad}!\n\nExamora yeni ilinizi təbrik edir. Yeni ildə imtahanlarınızda uğurlar!\n\nExamora komandası")
+
+
+@app.route(ADMIN_PATH + "/login", methods=["GET", "POST"])
+def admin_login():
+    if not admin_enabled():
+        return "Admin paneli bağlıdır: ADMIN_PASSWORD (ən azı 10 simvol) təyin et.", 503
+    if request.method == "POST":
+        ip = request.headers.get("X-Real-IP") if os.getenv("VERCEL") else request.remote_addr
+        ip = ip or "?"
+        since = int(time.time()) - FAIL_WINDOW
+        fails = db().execute("SELECT COUNT(*) AS n FROM admin_fails WHERE ip=? AND ts>?", (ip, since)).fetchone()["n"]
+        if fails >= MAX_FAILS:
+            flash("Çox sayda cəhd. 15 dəqiqə sonra yoxla.")
+        elif secrets.compare_digest(request.form.get("password", "").encode(), ADMIN_PASSWORD.encode()):
+            db().execute("DELETE FROM admin_fails WHERE ip=?", (ip,))
+            db().commit()
+            session["admin"] = hashlib.sha256(ADMIN_PASSWORD.encode()).hexdigest()
+            return redirect(url_for("admin_panel"))
+        else:
+            db().execute("INSERT INTO admin_fails(ip,ts) VALUES(?,?)", (ip, int(time.time())))
+            db().commit()
+            flash("Şifrə yanlışdır.")
+    return render_template_string(ADMIN_LOGIN_PAGE)
+
+
+@app.route(ADMIN_PATH)
+@admin_required
+def admin_panel():
+    return admin_view()
+
+
+@app.route(ADMIN_PATH + "/logout")
+def admin_logout():
+    session.pop("admin", None)
+    return redirect(url_for("home"))
+
+
+@app.route(ADMIN_PATH + "/export")
+@admin_required
+def admin_export():
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["id", "ad", "email", "tarix"])
+    for u in db().execute("SELECT id, name, email, created FROM users ORDER BY id").fetchall():
+        name = u["name"]
+        if name[:1] in ("=", "+", "-", "@"):  # Excel formula inyeksiyasından qorunma
+            name = "'" + name
+        w.writerow([u["id"], name, u["email"], u["created"]])
+    return app.response_class("\ufeff" + out.getvalue(), mimetype="text/csv",
+                              headers={"Content-Disposition": "attachment; filename=examora_users.csv"})
+
+
+def unsub_signer():
+    return URLSafeSerializer(app.secret_key, salt="unsubscribe",
+                             signer_kwargs={"digest_method": hashlib.sha256})
+
+
+def make_mail(to, name, subject, body, uid):
+    base = SITE_URL or request.url_root.rstrip("/")
+    link = base + url_for("unsubscribe", token=unsub_signer().dumps(uid))
+    msg = EmailMessage()
+    msg["From"] = f"Examora <{MAIL_USER}>"
+    msg["To"] = to
+    msg["Subject"] = subject
+    msg.set_content(body.replace("{ad}", name) + "\n\n---\nE-poçtlardan imtina: " + link)
+    return msg
+
+
+@app.route(ADMIN_PATH + "/send", methods=["POST"])
+@admin_required
+def admin_send():
+    subject = " ".join(request.form.get("subject", "").split())
+    body = request.form.get("body", "").replace("\r\n", "\n")
+    after = request.form.get("after", 0, type=int)
+    if not csrf_ok():
+        flash("Səhifəni yenilə və təkrar yoxla.")
+        return admin_view(after, subject, body)
+    if not (MAIL_USER and MAIL_APP_PASSWORD):
+        flash("MAIL_USER və MAIL_APP_PASSWORD təyin edilməyib.")
+        return admin_view(after, subject, body)
+    test = request.form.get("test") == "1"
+    if test:
+        rows_ = [{"id": 0, "name": "Sınaq", "email": MAIL_USER}]
+    else:
+        rows_ = db().execute(
+            "SELECT id, name, email FROM users WHERE id > ? AND id NOT IN (SELECT user_id FROM mail_optout) "
+            "ORDER BY id LIMIT ?", (after, MAIL_BATCH)).fetchall()
+    sent, failed, last = 0, 0, after
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
+            smtp.login(MAIL_USER, MAIL_APP_PASSWORD)
+            for u in rows_:
+                try:
+                    smtp.send_message(make_mail(u["email"], u["name"], subject, body, u["id"]))
+                    sent += 1
+                except (smtplib.SMTPRecipientsRefused, ValueError):
+                    failed += 1
+                last = u["id"]
+    except (smtplib.SMTPException, OSError) as e:
+        print("MAIL ERROR:", repr(e))
+        flash(f"Gmail xətası. Göndərildi: {sent}. Ayarları və gündəlik limiti yoxla.")
+        return admin_view(after if test else last, subject, body)
+    more = not test and len(rows_) == MAIL_BATCH
+    flash(f"Göndərildi: {sent}, alınmadı: {failed}." + (" Davam etmək üçün düyməni bas." if more else ""))
+    return admin_view(after if test else (last if more else 0), subject, body)
+
+
+@app.route("/unsubscribe/<token>", methods=["GET", "POST"])
+def unsubscribe(token):
+    try:
+        uid = unsub_signer().loads(token)
+    except BadSignature:
+        return "Yanlış link.", 400
+    done = False
+    if request.method == "POST" and csrf_ok():
+        try:
+            db().execute("INSERT INTO mail_optout(user_id) VALUES(?)", (uid,))
+            db().commit()
+        except DBIntegrityError:
+            pass
+        done = True
+    return render_template_string(ADMIN_HEAD + """<div class="card">{% if done %}<p>E-poçtlardan imtina etdin.</p>
+{% else %}<form method="post"><button>E-poçtlardan imtina et</button></form>{% endif %}</div></div></body></html>""", done=done)
 
 
 # ================= ŞƏKİLDƏN SUAL HƏLLİ (Gemini) =================
