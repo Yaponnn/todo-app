@@ -2047,6 +2047,36 @@ def unsubscribe(token):
 # ================= FEEDBACK =================
 
 FEEDBACK_TO = os.getenv("FEEDBACK_TO", "").strip() or "examora.az@gmail.com"
+RC_SITE = os.getenv("RECAPTCHA_SITE_KEY", "").strip()
+RC_SECRET = os.getenv("RECAPTCHA_SECRET_KEY", "").strip()
+FB_LIMIT, FB_WINDOW = 2, 24 * 3600
+FB_EXTRA = {
+    "AZ": ("24 saatda 2 rəy göndərmək olar. Yenidən yaza biləcəksən:", "“Mən robot deyiləm” qutusunu təsdiqlə."),
+    "RU": ("Можно отправить 2 отзыва за 24 часа. Снова можно через:", "Подтвердите, что вы не робот."),
+    "EN": ("You can send 2 messages per 24 hours. You can write again in:", "Please confirm you are not a robot."),
+}
+
+
+def fb_wait(email):
+    """Kilidin bitməsinə qalan saniyə (0 = yazmaq olar)."""
+    rows_ = db().execute("SELECT ts FROM feedback WHERE email=? ORDER BY ts DESC LIMIT 2", (email,)).fetchall()
+    if len(rows_) < FB_LIMIT or rows_[0]["ts"] - rows_[1]["ts"] >= FB_WINDOW:
+        return 0
+    return max(0, rows_[0]["ts"] + FB_WINDOW - int(time.time()))
+
+
+def recaptcha_ok():
+    if not (RC_SITE and RC_SECRET):
+        return True
+    data = urllib.parse.urlencode({"secret": RC_SECRET,
+                                   "response": request.form.get("g-recaptcha-response", "")}).encode()
+    try:
+        with urllib.request.urlopen("https://www.google.com/recaptcha/api/siteverify", data, timeout=10) as r:
+            return json.load(r).get("success") is True
+    except Exception:
+        return False
+
+
 FEEDBACK_TEXT = {
     "AZ": ("Rəy və təklif", "E-poçtun", "Fikrini yaz", "Göndər", "Təşəkkürlər, rəyin göndərildi!", "E-poçtu və mətni düzgün yaz.", "Çox mesaj göndərdin, bir az sonra yoxla."),
     "RU": ("Отзывы и предложения", "Ваш email", "Напишите отзыв", "Отправить", "Спасибо, отзыв отправлен!", "Проверьте email и текст.", "Слишком много сообщений, попробуйте позже."),
@@ -2058,27 +2088,43 @@ FEEDBACK_PAGE = """<!doctype html><html lang="{{ lang|lower }}"><head><meta char
 """ + STYLE + """<div class="wrap" style="max-width:520px">""" + LANGBAR + """
 <a href="/">{{ t('back_home') }}</a><h1>{{ x[0] }}</h1>
 {% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}
-<div class="card"><form method="post">
-<input type="email" name="email" required maxlength="120" placeholder="{{ x[1] }}" value="{{ email }}" style="width:100%">
+<div class="card">
+{% if wait %}
+<p>{{ e[0] }}</p><div class="metric" id="cd" data-left="{{ wait }}"></div>
+<script>
+(function(){var el=document.getElementById('cd'),end=Date.now()+el.dataset.left*1000;
+function p(n){return String(n).padStart(2,'0')}
+function tick(){var s=Math.max(0,Math.ceil((end-Date.now())/1000));
+el.textContent=p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60);
+if(s){setTimeout(tick,1000)}else{location.reload()}}
+tick()})();
+</script>
+{% else %}
+<form method="post">
+<p class="muted">{{ user['email'] }}</p>
 <textarea name="message" required maxlength="2000" rows="6" placeholder="{{ x[2] }}" style="width:100%">{{ message }}</textarea>
-<button style="width:100%;margin-top:8px">{{ x[3] }}</button></form></div></div></body></html>"""
+{% if site_key %}<div class="g-recaptcha" data-sitekey="{{ site_key }}" data-theme="dark"></div>
+<script src="https://www.google.com/recaptcha/api.js?hl={{ lang|lower }}" async defer></script>{% endif %}
+<button style="width:100%;margin-top:8px">{{ x[3] }}</button></form>
+{% endif %}
+</div></div></body></html>"""
 
 
 @app.route("/feedback", methods=["GET", "POST"])
+@login_required
 def feedback():
     x = FEEDBACK_TEXT.get(cur_lang(), FEEDBACK_TEXT["AZ"])
     u = current_user()
-    email, message = (u["email"] if u else ""), ""
-    if request.method == "POST" and csrf_ok():
-        email = request.form.get("email", "").strip().lower()
+    e = FB_EXTRA.get(cur_lang(), FB_EXTRA["AZ"])
+    email, message = u["email"], ""
+    wait = fb_wait(email)
+    if request.method == "POST" and csrf_ok() and not wait:
         message = request.form.get("message", "").strip()[:2000]
         ip = (request.headers.get("X-Real-IP") if os.getenv("VERCEL") else request.remote_addr) or "?"
-        recent = db().execute("SELECT COUNT(*) AS n FROM feedback WHERE ip=? AND ts>?",
-                              (ip, int(time.time()) - 3600)).fetchone()["n"]
-        if not EMAIL_RE.match(email) or len(email) > 120 or not message:
+        if not message:
             flash(x[5])
-        elif recent >= 5:
-            flash(x[6])
+        elif not recaptcha_ok():
+            flash(e[1])
         else:
             db().execute("INSERT INTO feedback(email,message,ip,ts,created) VALUES(?,?,?,?,?)",
                          (email, message, ip, int(time.time()), now()))
@@ -2096,7 +2142,7 @@ def feedback():
                     print("FEEDBACK MAIL ERROR:", repr(e))  # rəy bazada qalır
             flash(x[4])
             return redirect(url_for("feedback"))
-    return render_template_string(FEEDBACK_PAGE, x=x, email=email, message=message)
+    return render_template_string(FEEDBACK_PAGE, x=x, e=e, wait=wait, message=message, site_key=RC_SITE)
 
 
 # ================= ŞƏKİLDƏN SUAL HƏLLİ (Gemini) =================
