@@ -459,6 +459,14 @@ CREATE TABLE IF NOT EXISTS user_docs(
     created TEXT NOT NULL,
     PRIMARY KEY (user_id, kind)
 );
+CREATE TABLE IF NOT EXISTS human_verified(user_id INTEGER PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS feedback(
+    email TEXT NOT NULL,
+    message TEXT NOT NULL,
+    ip TEXT NOT NULL,
+    ts INTEGER NOT NULL,
+    created TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS admin_fails(
     ip TEXT NOT NULL,
     ts INTEGER NOT NULL
@@ -731,7 +739,7 @@ div.sub-t{opacity:.5}
 </style>
 <div class="wrap">
 <div class="nav"><a href="/" style="display:flex;align-items:center;gap:8px;color:var(--text);font-size:20px;font-weight:800"><img src="/logo.png?v=2" alt="" width="34" height="34">EXAMORA</a>
-<div>{% if user %}<a href="/profile">👤 {{ user["name"] }}</a><a href="/logout">{{ t('nav_logout') }}</a>{% else %}<a class=in href="/login">{{ t('nav_login') }}</a><a class=up href="/register">{{ t('nav_register') }}</a>{% endif %}"""+LANGLINKS+"""</div></div>
+<div><a href="/feedback">💬 Feedback</a>{% if user %}<a href="/profile">👤 {{ user["name"] }}</a><a href="/logout">{{ t('nav_logout') }}</a>{% else %}<a class=in href="/login">{{ t('nav_login') }}</a><a class=up href="/register">{{ t('nav_register') }}</a>{% endif %}"""+LANGLINKS+"""</div></div>
 <header class="hero"><h1>{{ t('title_pre') }}<span>{{ t('title_hl') }}</span>{{ t('title_post') }}</h1><p class="muted">{{ t('desc') }}</p></header>
 {% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}
 <nav class="seg"><a href="/textbook">{{ t('textbook_title') }}</a><a href="/formulas">{{ t('formula_bank') }}</a><a href="/quiz">{{ t('test_gen') }}</a><a href="/solve">{{ t('solve_title') }}</a><a href="/source">{{ t('src_title') }}</a></nav>
@@ -1786,12 +1794,21 @@ ADMIN_LOGIN_PAGE = ADMIN_HEAD + """<h1>Admin girişi</h1><div class="card">
 <button style="margin-top:8px">Daxil ol</button></form></div></div></body></html>"""
 
 ADMIN_PAGE = ADMIN_HEAD + """<h1>Admin paneli</h1>
-<p>Qeydiyyatdan keçən: <b>{{ users|length }}</b> · <a href="{{ base }}/export">CSV yüklə</a> · <a href="{{ base }}/logout">Çıxış</a></p>
+<p>Qeydiyyatdan keçən: <b>{{ stats.users }}</b> · <a href="{{ base }}/export">CSV yüklə</a> · <a href="{{ base }}/logout">Çıxış</a></p>
+<div class="grid">
+<div class="card"><div class="muted">Bu gün qeydiyyat</div><div class="metric">{{ stats.today }}</div></div>
+<div class="card"><div class="muted">Son 7 gün</div><div class="metric">{{ stats.week }}</div></div>
+<div class="card"><div class="muted">Həll edilən test</div><div class="metric">{{ stats.tests }}</div></div>
+<div class="card"><div class="muted">Orta nəticə</div><div class="metric">{{ stats.avg }}%</div></div>
+</div>
+<form method="get"><input type="search" name="q" value="{{ q }}" placeholder="Ad və ya e-poçt axtar" style="width:100%"><button style="margin-top:8px">Axtar</button></form>
 <div class="card" style="overflow-x:auto"><table>
 <tr><th>#</th><th>Ad</th><th>E-poçt</th><th>Tarix</th><th>Test</th><th>Xəbər</th></tr>
-{% for u in users %}<tr><td>{{ u['id'] }}</td><td>{{ u['name'] }}</td><td>{{ u['email'] }}</td><td>{{ u['created'] }}</td>
+{% for u in users %}<tr><td>{{ u['id'] }}</td><td><a href="{{ base }}/user/{{ u['id'] }}">{{ u['name'] }}</a></td><td>{{ u['email'] }}</td><td>{{ u['created'] }}</td>
 <td>{{ u['tests'] }}</td><td>{{ 'imtina' if u['optout'] else 'bəli' }}</td></tr>{% endfor %}
 </table></div>
+<div class="card"><h2>Rəylər (son 50)</h2>
+{% for f in feedback %}<p style="white-space:pre-wrap"><b>{{ f['email'] }}</b> · {{ f['created'] }}<br>{{ f['message'] }}</p>{% else %}<p class="muted">Hələ rəy yoxdur.</p>{% endfor %}</div>
 <div class="card"><h2>Hamıya e-poçt</h2>
 <p class="muted">Mətndə {ad} yazsan, istifadəçinin adı ilə əvəz olunacaq.</p>
 <form method="post" action="{{ base }}/send">
@@ -1809,8 +1826,19 @@ def admin_view(after=0, subject=None, body=None):
         "(SELECT COUNT(*) FROM results r WHERE r.user_id=u.id) AS tests, "
         "(SELECT COUNT(*) FROM mail_optout o WHERE o.user_id=u.id) AS optout "
         "FROM users u ORDER BY u.id DESC").fetchall()
+    one = lambda sql, *a: db().execute(sql, a).fetchone()["n"] or 0
+    day = datetime.now().strftime("%Y-%m-%d")
+    week = (datetime.now() - timedelta(days=6)).strftime("%Y-%m-%d")
+    stats = dict(users=len(users),
+                 today=one("SELECT COUNT(*) AS n FROM users WHERE created>=?", day),
+                 week=one("SELECT COUNT(*) AS n FROM users WHERE created>=?", week),
+                 tests=one("SELECT COUNT(*) AS n FROM results"),
+                 avg=round(float(one("SELECT AVG(100.0*score/total) AS n FROM results WHERE total>0"))))
+    q = request.args.get("q", "").strip()
+    if q:
+        users = [u for u in users if q.lower() in (u["name"] + " " + u["email"]).lower()]
     return render_template_string(
-        ADMIN_PAGE, base=ADMIN_PATH, users=users, after=after,
+        ADMIN_PAGE, feedback=db().execute("SELECT * FROM feedback ORDER BY ts DESC LIMIT 50").fetchall(), base=ADMIN_PATH, stats=stats, q=q, users=users, after=after,
         subject=subject or "Examora yeni ilinizi təbrik edir! 🎄",
         body=body or "Salam, {ad}!\n\nExamora yeni ilinizi təbrik edir. Yeni ildə imtahanlarınızda uğurlar!\n\nExamora komandası")
 
@@ -1920,6 +1948,84 @@ def admin_send():
     return admin_view(after if test else (last if more else 0), subject, body)
 
 
+ADMIN_USER_PAGE = ADMIN_HEAD + """<a href="{{ base }}">← Panelə qayıt</a>
+<h1>{{ u['name'] }}</h1><p class="muted">#{{ u['id'] }} · {{ u['email'] }} · {{ u['created'] }}</p>
+<div class="card"><h2>Məlumatı düzəlt</h2><form method="post">
+<input type="hidden" name="action" value="edit">
+<input type="text" name="name" value="{{ u['name'] }}" maxlength="60" required style="width:100%">
+<input type="email" name="email" value="{{ u['email'] }}" maxlength="120" required style="width:100%">
+<button style="margin-top:8px">Yadda saxla</button></form></div>
+<div class="card" style="overflow-x:auto"><h2>Test nəticələri</h2><table>
+<tr><th>Tarix</th><th>Fənn</th><th>Mövzu</th><th>Nəticə</th></tr>
+{% for r in results %}<tr><td>{{ r['created'] }}</td><td>{{ r['subject'] }}</td><td>{{ r['topic'] }}</td><td>{{ r['score'] }} / {{ r['total'] }}</td></tr>
+{% else %}<tr><td colspan="4">Hələ test yoxdur.</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Bu istifadəçiyə e-poçt</h2><form method="post">
+<input type="hidden" name="action" value="mail">
+<input type="text" name="subject" required placeholder="Mövzu" style="width:100%">
+<textarea name="body" rows="5" required style="width:100%">Salam, {ad}!</textarea>
+<button style="margin-top:8px">Göndər</button></form></div>
+<div class="card"><h2>Müvəqqəti şifrə</h2><p class="muted">Şifrəsini unudan istifadəçi üçün. Köhnə şifrə işləməyəcək.</p>
+<form method="post"><input type="hidden" name="action" value="password">
+<label><input type="checkbox" required> Təsdiq edirəm</label><br><button>Yeni şifrə yarat</button></form></div>
+<div class="card"><h2>Hesabı sil</h2><p class="muted">Nəticələr və dərsliklər də silinir. Geri qaytarmaq olmur.</p>
+<form method="post"><input type="hidden" name="action" value="delete">
+<label><input type="checkbox" name="sure" value="1" required> Silməyi təsdiq edirəm</label><br><button>Sil</button></form></div>
+</div></body></html>"""
+
+
+@app.route(ADMIN_PATH + "/user/<int:uid>", methods=["GET", "POST"])
+@admin_required
+def admin_user(uid):
+    u = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    if not u:
+        return redirect(url_for("admin_panel"))
+    if request.method == "POST" and csrf_ok():
+        action = request.form.get("action")
+        if action == "edit":
+            name = request.form.get("name", "").strip()[:60]
+            email = request.form.get("email", "").strip().lower()
+            if not name or not EMAIL_RE.match(email) or len(email) > 120:
+                flash("Ad və ya e-poçt düzgün deyil.")
+            else:
+                try:
+                    db().execute("UPDATE users SET name=?, email=? WHERE id=?", (name, email, uid))
+                    db().commit()
+                    flash("Yadda saxlanıldı.")
+                except DBIntegrityError:
+                    flash("Bu e-poçt başqa hesabda var.")
+        elif action == "password":
+            temp = secrets.token_urlsafe(9)
+            db().execute("UPDATE users SET pw_hash=? WHERE id=?", (generate_password_hash(temp), uid))
+            db().commit()
+            flash(f"Müvəqqəti şifrə (yalnız indi görünür): {temp}")
+        elif action == "mail":
+            subject = " ".join(request.form.get("subject", "").split())
+            body = request.form.get("body", "").replace("\r\n", "\n")
+            if db().execute("SELECT user_id FROM mail_optout WHERE user_id=?", (uid,)).fetchone():
+                flash("Bu istifadəçi e-poçtlardan imtina edib.")
+            elif not (MAIL_USER and MAIL_APP_PASSWORD):
+                flash("MAIL_USER və MAIL_APP_PASSWORD təyin edilməyib.")
+            else:
+                try:
+                    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
+                        smtp.login(MAIL_USER, MAIL_APP_PASSWORD)
+                        smtp.send_message(make_mail(u["email"], u["name"], subject, body, uid))
+                    flash("Göndərildi.")
+                except (smtplib.SMTPException, OSError, ValueError) as e:
+                    print("MAIL ERROR:", repr(e))
+                    flash("Göndərilmədi. Gmail ayarlarını yoxla.")
+        elif action == "delete" and request.form.get("sure") == "1":
+            for table in ("results", "user_docs", "mail_optout", "human_verified"):
+                db().execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
+            db().execute("DELETE FROM users WHERE id=?", (uid,))
+            db().commit()
+            flash("Hesab silindi.")
+            return redirect(url_for("admin_panel"))
+        return redirect(url_for("admin_user", uid=uid))
+    results = db().execute("SELECT * FROM results WHERE user_id=? ORDER BY id DESC LIMIT 50", (uid,)).fetchall()
+    return render_template_string(ADMIN_USER_PAGE, base=ADMIN_PATH, u=u, results=results)
+
+
 @app.route("/unsubscribe/<token>", methods=["GET", "POST"])
 def unsubscribe(token):
     try:
@@ -1936,6 +2042,61 @@ def unsubscribe(token):
         done = True
     return render_template_string(ADMIN_HEAD + """<div class="card">{% if done %}<p>E-poçtlardan imtina etdin.</p>
 {% else %}<form method="post"><button>E-poçtlardan imtina et</button></form>{% endif %}</div></div></body></html>""", done=done)
+
+
+# ================= FEEDBACK =================
+
+FEEDBACK_TO = os.getenv("FEEDBACK_TO", "").strip() or "examora.az@gmail.com"
+FEEDBACK_TEXT = {
+    "AZ": ("Rəy və təklif", "E-poçtun", "Fikrini yaz", "Göndər", "Təşəkkürlər, rəyin göndərildi!", "E-poçtu və mətni düzgün yaz.", "Çox mesaj göndərdin, bir az sonra yoxla."),
+    "RU": ("Отзывы и предложения", "Ваш email", "Напишите отзыв", "Отправить", "Спасибо, отзыв отправлен!", "Проверьте email и текст.", "Слишком много сообщений, попробуйте позже."),
+    "EN": ("Feedback", "Your email", "Write your feedback", "Send", "Thanks, your feedback was sent!", "Check your email and message.", "Too many messages, try again later."),
+}
+
+FEEDBACK_PAGE = """<!doctype html><html lang="{{ lang|lower }}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>EXAMORA | {{ x[0] }}</title></head><body>
+""" + STYLE + """<div class="wrap" style="max-width:520px">""" + LANGBAR + """
+<a href="/">{{ t('back_home') }}</a><h1>{{ x[0] }}</h1>
+{% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}
+<div class="card"><form method="post">
+<input type="email" name="email" required maxlength="120" placeholder="{{ x[1] }}" value="{{ email }}" style="width:100%">
+<textarea name="message" required maxlength="2000" rows="6" placeholder="{{ x[2] }}" style="width:100%">{{ message }}</textarea>
+<button style="width:100%;margin-top:8px">{{ x[3] }}</button></form></div></div></body></html>"""
+
+
+@app.route("/feedback", methods=["GET", "POST"])
+def feedback():
+    x = FEEDBACK_TEXT.get(cur_lang(), FEEDBACK_TEXT["AZ"])
+    u = current_user()
+    email, message = (u["email"] if u else ""), ""
+    if request.method == "POST" and csrf_ok():
+        email = request.form.get("email", "").strip().lower()
+        message = request.form.get("message", "").strip()[:2000]
+        ip = (request.headers.get("X-Real-IP") if os.getenv("VERCEL") else request.remote_addr) or "?"
+        recent = db().execute("SELECT COUNT(*) AS n FROM feedback WHERE ip=? AND ts>?",
+                              (ip, int(time.time()) - 3600)).fetchone()["n"]
+        if not EMAIL_RE.match(email) or len(email) > 120 or not message:
+            flash(x[5])
+        elif recent >= 5:
+            flash(x[6])
+        else:
+            db().execute("INSERT INTO feedback(email,message,ip,ts,created) VALUES(?,?,?,?,?)",
+                         (email, message, ip, int(time.time()), now()))
+            db().commit()
+            if MAIL_USER and MAIL_APP_PASSWORD:
+                try:
+                    msg = EmailMessage()
+                    msg["From"], msg["To"], msg["Reply-To"] = MAIL_USER, FEEDBACK_TO, email
+                    msg["Subject"] = "Examora feedback"
+                    msg.set_content(f"Kimdən: {email}\n\n{message}")
+                    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
+                        smtp.login(MAIL_USER, MAIL_APP_PASSWORD)
+                        smtp.send_message(msg)
+                except (smtplib.SMTPException, OSError, ValueError) as e:
+                    print("FEEDBACK MAIL ERROR:", repr(e))  # rəy bazada qalır
+            flash(x[4])
+            return redirect(url_for("feedback"))
+    return render_template_string(FEEDBACK_PAGE, x=x, email=email, message=message)
 
 
 # ================= ŞƏKİLDƏN SUAL HƏLLİ (Gemini) =================
