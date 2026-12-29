@@ -183,7 +183,7 @@ I18N = {
  "textbook_title": ("Dərslik analizi", "Анализ учебника", "Textbook analysis"),
  "textbook_desc": ("PDF-dən mətn və vacib görünən hissələri çıxar.", "Извлеки текст и важные части из PDF.", "Extract text and key parts from a PDF."),
  "formula_bank": ("Formula bankı", "Банк формул", "Formula bank"),
- "formula_desc": ("Üç fənn üzrə qayda və düsturlar.", "Правила и формулы по трём предметам.", "Rules and formulas for three subjects."),
+ "formula_desc": ("Dörd fənn üzrə qayda və düsturlar.", "Правила и формулы по четырём предметам.", "Rules and formulas for four subjects."),
  "test_gen": ("Test generatoru", "Генератор тестов", "Test generator"),
  "test_gen_desc": ("Nümunə testləri həll et, cavab izahını gör.", "Решай примерные тесты и смотри объяснения.", "Solve sample tests and read the explanations."),
  "btn_open": ("Aç", "Открыть", "Open"),
@@ -335,6 +335,14 @@ I18N = {
  "f_solve_fail": ("Cavab alınmadı. Şəkli, interneti və API limitini yoxla.", "Ответ не получен. Проверь фото, интернет и лимит API.", "No answer received. Check the image, your connection and the API limit."),
 }
 
+# ================= RUS DİLİ FƏNNİ =================
+FORMULAS["Rus dili"] = [("Звуки [жы], [шы]","пишем ЖИ, ШИ: жизнь, шина"),("Ча — ща","пиши с буквой А"),("Чу — щу","пиши с буквой У"),("-тся / -ться","что делает? → -тся; что делать? → -ться")]
+TESTS["Rus dili"] = [
+    ("В каком слове пишется буква И?", ["ш..на", "ч..до", "щ..ка", "ч..ща"], 0, "Жи — ши пиши с буквой И."),
+    ("Какой частью речи является слово «быстро»?", ["Прилагательное", "Наречие", "Глагол", "Существительное"], 1, "Отвечает на вопрос «как?»."),
+]
+TOPICS["Rus dili"] = ["Орфография", "Части речи", "Падежи", "Глагол", "Синтаксис", "Пунктуация"]
+
 # Mövzu / fənn / imtahan / düstur adlarının tərcüməsi (AZ mətn -> (RU, EN)); tapılmasa orijinal göstərilir
 LABELS = {
  "Riyaziyyat": ("Математика", "Mathematics"),
@@ -397,6 +405,24 @@ _e = TESTS["İngilis dili"]
 LABELS.update({
  _e[0][3]: ("С he/she/it добавляется -s/-es.", "-s/-es is added with he/she/it."),
  _e[1][3]: ("Apples — исчисляемое существительное во множественном числе.", "Apples is a countable plural noun."),
+})
+
+
+LABELS.update({
+ "Rus dili": ("Русский язык", "Russian language"),
+ "Орфография": ("Орфография", "Spelling"),
+ "Части речи": ("Части речи", "Parts of speech"),
+ "Падежи": ("Падежи", "Cases"),
+ "Глагол": ("Глагол", "Verb"),
+ "Синтаксис": ("Синтаксис", "Syntax"),
+ "Пунктуация": ("Пунктуация", "Punctuation"),
+ "Present Simple": ("Present Simple (настоящее простое)", "Present Simple"),
+ "Past Simple": ("Past Simple (прошедшее простое)", "Past Simple"),
+ "Future Simple": ("Future Simple (будущее простое)", "Future Simple"),
+ "I/you/we/they + V1; he/she/it + V-s/es": ("I/you/we/they + V1; he/she/it + V-s/es", "I/you/we/they + V1; he/she/it + V-s/es"),
+ "Subject + V2": ("Подлежащее + V2", "Subject + V2"),
+ "Subject + will + V1": ("Подлежащее + will + V1", "Subject + will + V1"),
+ "A few: countable; a little: uncountable": ("A few — с исчисляемыми; a little — с неисчисляемыми", "A few: countable; a little: uncountable"),
 })
 
 
@@ -745,7 +771,7 @@ div.sub-t{opacity:.5}
 <nav class="seg"><a href="/textbook">{{ t('textbook_title') }}</a><a href="/formulas">{{ t('formula_bank') }}</a><a href="/quiz">{{ t('test_gen') }}</a><a href="/solve">{{ t('solve_title') }}</a><a href="/source">{{ t('src_title') }}</a></nav>
 {% set az = lang not in ['RU','EN'] %}
 <div class="subs">
-{% for name, icon, ru, en in [('Azərbaycan dili','📖','Азербайджанский язык','Azerbaijani'),('İngilis dili','🔤','Английский язык','English'),('Riyaziyyat','🧮','Математика','Mathematics'),('Fizika','⚛️','Физика','Physics'),('Kimya','🧪','Химия','Chemistry'),('Biologiya','🧬','Биология','Biology'),('Tarix','🏛️','История','History'),('Coğrafiya','🌍','География','Geography')] %}
+{% for name, icon, ru, en in [('Azərbaycan dili','📖','Азербайджанский язык','Azerbaijani'),('İngilis dili','🔤','Английский язык','English'),('Rus dili','🪆','Русский язык','Russian'),('Riyaziyyat','🧮','Математика','Mathematics'),('Fizika','⚛️','Физика','Physics'),('Kimya','🧪','Химия','Chemistry'),('Biologiya','🧬','Биология','Biology'),('Tarix','🏛️','История','History'),('Coğrafiya','🌍','География','Geography')] %}
 {% set title = name if az else (ru if lang=='RU' else en) %}
 {% if name in subjects %}<a class="sub-t" href="{{ url_for('subject_page', slug=slugs[name]) }}"><span>{{ icon }}</span>{{ title }}</a>
 {% else %}<div class="sub-t"><span>{{ icon }}</span>{{ title }}<small>{{ {"RU":"скоро","EN":"coming soon"}.get(lang,"tezliklə") }}</small></div>{% endif %}
@@ -842,7 +868,7 @@ document.querySelectorAll(".quizform").forEach(function (f) {
 </script>
 </body></html>"""
 
-QUIZ_SUBJECTS = [("Riyaziyyat", "🧮"), ("Azərbaycan dili", "📖"), ("İngilis dili", "🇬🇧")]
+QUIZ_SUBJECTS = [("Riyaziyyat", "🧮"), ("Azərbaycan dili", "📖"), ("İngilis dili", "🇬🇧"), ("Rus dili", "🇷🇺")]
 QUIZ_COUNT = 10
 
 
@@ -863,7 +889,7 @@ def valid_questions(questions, n=QUIZ_COUNT):
 def quiz_prompt(subject):
     topics = list(TOPICS[subject])
     random.shuffle(topics)
-    qlang = {"İngilis dili": "ingilis", "Azərbaycan dili": "Azərbaycan"}.get(subject, AI_LANG[cur_lang()])
+    qlang = {"İngilis dili": "ingilis", "Rus dili": "rus", "Azərbaycan dili": "Azərbaycan"}.get(subject, AI_LANG[cur_lang()])
     nonce = secrets.token_hex(4)
     return f"""
 Sən EXAMORA test generatorusan. "{subject}" fənni üzrə DİM üslubunda dəqiq {QUIZ_COUNT} yeni test sualı hazırla.
@@ -896,14 +922,14 @@ def rows():
     return list(csv.DictReader(io.StringIO(content)))
 
 
-SUBJECT_SLUGS = {"Azərbaycan dili": "azerbaycan-dili", "İngilis dili": "ingilis-dili", "Riyaziyyat": "riyaziyyat"}
+SUBJECT_SLUGS = {"Azərbaycan dili": "azerbaycan-dili", "İngilis dili": "ingilis-dili", "Riyaziyyat": "riyaziyyat", "Rus dili": "rus-dili"}
 
 SUBJECT_PAGE = """<!doctype html><html lang="{{ lang|lower }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EXAMORA | {{ lab(name) }}</title></head><body>""" + STYLE + """
 <div class="wrap"><div class="nav"><a href="/">{{ t('back_home') }}</a><div>""" + LANGLINKS + """</div></div>
 <header style="padding:32px 0 12px"><h1>{{ lab(name) }}</h1></header>
 <form method="post" action="/quiz" class="row" style="margin-bottom:24px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="subject" value="{{ name }}"><button>{{ t('btn_start') }} · {{ t('nav_quiz') }}</button><a class="btn" href="/textbook">{{ t('nav_textbook') }}</a><a class="btn" href="/source">{{ t('src_title') }}</a></form>
-<div class="card"><h2>{{ t('th_topic') }}</h2><div class="row">{% for x in topics %}<span style="padding:8px 14px;border:1px solid #282b4d;border-radius:10px">{{ lab(x) }}</span>{% endfor %}</div></div>
-<div class="card"><h2>{{ t('formula_bank') }}</h2><table>{% for n, f in formulas %}<tr><td>{{ lab(n) }}</td><td>{{ lab(f) }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>{{ t('th_topic') }}</h2><div class="row">{% for x in topics %}<span style="padding:8px 14px;border:1px solid #282b4d;border-radius:10px">{{ lab(x) }}{% if az_tr(x) %}<div class=muted style="font-size:.9em">{{ az_tr(x) }}</div>{% endif %}</span>{% endfor %}</div></div>
+<h2>{{ t('formula_bank') }}</h2>{% for title, items in groups %}<details class="card" style="padding:16px 20px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:600">{{ title }}{% if az_tr(title) %}<div class=muted style="font-size:.9em">{{ az_tr(title) }}</div>{% endif %}</summary><ul>{% for x in items %}<li>{{ x }}{% if az_tr(x) %}<div class=muted style="font-size:.9em">{{ az_tr(x) }}</div>{% endif %}</li>{% endfor %}</ul></details>{% endfor %}
 </div></body></html>"""
 
 
@@ -912,7 +938,7 @@ def subject_page(slug):
     name = next((n for n, v in SUBJECT_SLUGS.items() if v == slug), None)
     if name is None:
         return redirect("/")
-    return render_template_string(SUBJECT_PAGE, name=name, topics=TOPICS[name], formulas=FORMULAS[name])
+    return render_template_string(SUBJECT_PAGE, name=name, topics=TOPICS[name], groups=(BANK_RU if cur_lang() == "RU" else BANK)[name])
 
 
 # ================= FORMULA VƏ QAYDA BANKI =================
@@ -944,13 +970,163 @@ BANK = {
 ("Comparison və articles", ["short: -er, the -est; long: more, the most", "good–better–best; bad–worse–worst", "a/an: ilk dəfə, tək sayılan; the: konkret olan"])],
 }
 
+BANK["Rus dili"] = [
+("Орфография", ["Слышим [жы], [шы], а пишем ЖИ, ШИ: жизнь, шина", "ЧА, ЩА пиши с А; ЧУ, ЩУ пиши с У", "Приставки на з/с: перед звонкими З (безвкусный), перед глухими С (бесполезный)", "ПРИ-: приближение, присоединение, неполное действие; ПРЕ-: «очень» или «пере-»", "-тся (что делает?), -ться (что делать?)", "НЕ с глаголами пишется раздельно (кроме слов, не употребляющихся без НЕ)"]),
+("Части речи", ["Самостоятельные: существительное, прилагательное, числительное, местоимение, глагол, наречие", "Служебные: предлог, союз, частица", "Особая часть речи: междометие", "Формы глагола: причастие (какой?), деепричастие (что делая? что сделав?)"]),
+("Падежи", ["Именительный: кто? что?", "Родительный: кого? чего?", "Дательный: кому? чему?", "Винительный: кого? что?", "Творительный: кем? чем?", "Предложный: о ком? о чём?"]),
+("Глагол", ["Вид: совершенный (что сделать?) и несовершенный (что делать?)", "Времена: прошедшее, настоящее, будущее", "I спряжение: -ешь, -ет, -ем, -ете, -ут/-ют", "II спряжение: -ишь, -ит, -им, -ите, -ат/-ят", "II спряжение: глаголы на -ить (кроме брить, стелить) и гнать, держать, дышать, слышать, видеть, ненавидеть, обидеть, терпеть, вертеть, зависеть, смотреть"]),
+("Синтаксис и пунктуация", ["Главные члены: подлежащее и сказуемое", "Второстепенные: дополнение, определение, обстоятельство", "Сложные предложения: сложносочинённые, сложноподчинённые, бессоюзные", "Запятая ставится перед союзами а, но", "Деепричастный оборот выделяется запятыми"])]
+
+# Rus dili seçiləndə göstərilən formula bankı
+BANK_RU = {
+"Riyaziyyat": [
+("Проценты и отношения", ["p% от числа a: a·p/100", "Число, p% которого равны b: b·100/p", "Сколько процентов a составляет от b: a/b·100", "Увеличение на p%: a(1+p/100); уменьшение: a(1−p/100)", "Пропорция: a/b=c/d ⇒ a·d=b·c"]),
+("Степени и корни", ["aᵐ·aⁿ=aᵐ⁺ⁿ; aᵐ/aⁿ=aᵐ⁻ⁿ", "(aᵐ)ⁿ=aᵐⁿ; a⁰=1 (a≠0); a⁻ⁿ=1/aⁿ", "√(ab)=√a·√b (a,b≥0); √(a²)=|a|"]),
+("Формулы сокращённого умножения", ["(a±b)²=a²±2ab+b²", "a²−b²=(a−b)(a+b)", "(a±b)³=a³±3a²b+3ab²±b³", "a³±b³=(a±b)(a²∓ab+b²)"]),
+("Квадратное уравнение", ["ax²+bx+c=0 (a≠0), D=b²−4ac", "D>0 — два корня, D=0 — один корень, D<0 — действительных корней нет", "x=(−b±√D)/2a", "Теорема Виета: x₁+x₂=−b/a, x₁·x₂=c/a"]),
+("Прогрессии", ["Арифметическая: aₙ=a₁+(n−1)d; Sₙ=(a₁+aₙ)·n/2", "Геометрическая: bₙ=b₁·qⁿ⁻¹; Sₙ=b₁(qⁿ−1)/(q−1), q≠1"]),
+("Геометрия", ["Треугольник: S=a·h/2; сумма углов 180°", "Теорема Пифагора: a²+b²=c²", "Квадрат: S=a²; прямоугольник: S=a·b", "Параллелограмм: S=a·h; трапеция: S=(a+b)·h/2", "Круг: S=πr²; окружность: C=2πr", "Куб: V=a³; цилиндр: V=πr²h; конус: V=πr²h/3; шар: V=4πr³/3"]),
+("Тригонометрия и логарифмы", ["sin²α+cos²α=1; tgα=sinα/cosα", "sin30°=1/2, sin45°=√2/2, sin60°=√3/2", "logₐ(xy)=logₐx+logₐy; logₐ(x/y)=logₐx−logₐy; logₐxⁿ=n·logₐx"]),
+("Движение и вероятность", ["s=v·t; средняя скорость = весь путь / всё время", "Вероятность: P = благоприятные исходы / все исходы"])],
+"Azərbaycan dili": [
+("Фонетика и гармония гласных", ["Твёрдые гласные: a, ı, o, u", "Мягкие гласные: e, ə, i, ö, ü", "Закон гармонии: гласные в слове согласуются по твёрдости и мягкости"]),
+("Части речи", ["Основные: существительное, прилагательное, числительное, местоимение, глагол, наречие", "Служебные: послелог (qoşma), союз, частица", "Отдельно: модальные слова, междометие"]),
+("Падежи существительного", ["Именительный (adlıq): kim? nə? hara?", "Родительный (yiyəlik): -ın, -in, -un, -ün (после гласного -nın...)", "Направительный (yönlük): -a, -ə; винительный (təsirlik): -ı, -i, -u, -ü", "Местный (yerlik): -da, -də; исходный (çıxışlıq): -dan, -dən"]),
+("Глагол: строение и залог", ["По строению: простые, производные, сложные", "Переходные (nəyi? kimi?) и непереходные", "Залоги: действительный, страдательный, возвратный, взаимно-совместный, понудительный", "Страдательный и возвратный: -ıl, -ın; взаимный: -ış; понудительный: -dır, -t"]),
+("Спрягаемые формы", ["Изъявительное наклонение: -dı, -mış/-ib (прошедшее), -ır (настоящее), -acaq, -ar (будущее)", "Повелительное: get, getsin; желательное: -a, -ə", "Долженствовательное: -malı, -məli; необходимости: -ası, -əsi", "Условное: -sa, -sə; длительное: -maqda, -məkdə"]),
+("Неспрягаемые формы", ["Масдар (инфинитив): -maq, -mək", "Причастие: -an/-ən, -mış, -acaq, -ar, -maz, -dığı, -malı, -ası", "Деепричастие: -ıb, -araq, -a, -anda, -dıqda, -dıqca, -madan, -ınca, -alı, -arkən"]),
+("Синтаксис", ["Главные члены: подлежащее (mübtəda), сказуемое (xəbər)", "Второстепенные: дополнение, определение, обстоятельство", "Сложное предложение: сложносочинённое и сложноподчинённое"])],
+"İngilis dili": [
+("Настоящее время (Present)", ["Simple: V1 / V-s (every day, usually)", "Continuous: am/is/are + V-ing (сейчас)", "Perfect: have/has + V3 (just, already, yet)", "Perfect Continuous: have/has been + V-ing (for, since)"]),
+("Прошедшее время (Past)", ["Simple: V2 (yesterday, ago)", "Continuous: was/were + V-ing", "Perfect: had + V3", "Perfect Continuous: had been + V-ing"]),
+("Будущее время (Future)", ["will + V1; be going to + V1", "Continuous: will be + V-ing", "Perfect: will have + V3 (by tomorrow)"]),
+("Условные предложения", ["Zero: If + Present, Present", "First: If + Present, will + V1", "Second: If + Past, would + V1", "Third: If + had V3, would have V3"]),
+("Страдательный залог", ["be + V3: The letter is written / was written", "С модальными: modal + be + V3"]),
+("Модальные глаголы", ["can: умение; must: обязанность; should: совет", "may/might: вероятность; mustn't: запрет; needn't: нет необходимости"]),
+("Степени сравнения и артикли", ["Короткие: -er, the -est; длинные: more, the most", "good–better–best; bad–worse–worst", "a/an: впервые, один предмет; the: конкретный предмет"])],
+"Rus dili": BANK["Rus dili"],
+}
+
+# ---- Azərbaycan dili: sifət, say, zərf; İngilis dili: əsas nitq hissələri ----
+TOPICS["Azərbaycan dili"] += ["Sifət", "Say", "Zərf"]
+TOPICS["İngilis dili"] += ["Nouns", "Verbs", "Adverbs"]
+FORMULAS["Azərbaycan dili"] += [("Say","Neçə? nə qədər? neçənci?"),("Zərf","Necə? haçan? hara? nə qədər?")]
+FORMULAS["İngilis dili"] += [("Noun","a book → books; a child → children"),("Pronoun","I–me–my–mine; he–him–his"),("Adjective","big–bigger–the biggest")]
+LABELS.update({
+ "Say": ("Числительное", "Numeral"),
+ "Neçə? nə qədər? neçənci?": ("Сколько? какой по счёту?", "How many? how much? which in order?"),
+ "Necə? haçan? hara? nə qədər?": ("Как? когда? куда? сколько?", "How? when? where? how much?"),
+ "Nouns": ("Существительные", "Nouns"),
+ "Verbs": ("Глаголы", "Verbs"),
+ "Adverbs": ("Наречия", "Adverbs"),
+ "Noun": ("Существительное", "Noun"),
+ "Pronoun": ("Местоимение", "Pronoun"),
+ "Adjective": ("Прилагательное", "Adjective"),
+})
+
+BANK["Azərbaycan dili"] += [
+("Sifət", ["Əşyanın əlamətini bildirir: necə? nə cür? hansı?", "Quruluşca: sadə (ağ), düzəltmə (duzlu, savadsız), mürəkkəb (uzunboylu)", "Mənaca: əsli (qırmızı, böyük) və nisbi (daş ev, dəmir qapı)", "Adi dərəcə: sarı, şirin", "Azaltma dərəcəsi: sarımtıl, uzunsov, açıq-sarı", "Çoxaltma dərəcəsi: sapsarı, ən gözəl, daha böyük, tünd-qırmızı"]),
+("Say", ["Əşyanın miqdarını və sırasını bildirir: neçə? nə qədər? neçənci?", "Müəyyən miqdar sayı: beş, on iki, yüz", "Qeyri-müəyyən miqdar sayı: az, çox, xeyli, bir neçə", "Kəsr sayı: üçdə bir, yarım", "Sıra sayı: -ıncı, -inci, -uncu, -üncü (saitdən sonra -ncı, -nci...)", "Numerativ sözlər: nəfər, ədəd, baş, cüt", "Saydan sonra isim adətən təkdə olur: beş kitab"]),
+("Zərf", ["Hərəkətin tərzini, zamanını, yerini, miqdarını bildirir", "Tərzi-hərəkət (necə? nə cür?): tez, yavaş, birdən", "Zaman (haçan? nə vaxt?): dünən, indi, həmişə", "Yer (hara? harada?): irəli, geri, aşağı, yuxarı", "Miqdar (nə qədər?): az, çox, xeyli", "Fərq: sifət ismə aiddir (yaxşı şagird), zərf felə aiddir (yaxşı oxuyur)"])]
+
+BANK_RU["Azərbaycan dili"] += [
+("Прилагательное (sifət)", ["Обозначает признак предмета: necə? nə cür? hansı?", "По строению: простые (ağ), производные (duzlu, savadsız), сложные (uzunboylu)", "По значению: качественные (qırmızı, böyük) и относительные (daş ev, dəmir qapı)", "Обычная степень: sarı, şirin", "Уменьшительная степень: sarımtıl, uzunsov, açıq-sarı", "Усилительная и превосходная степени: sapsarı, ən gözəl, daha böyük, tünd-qırmızı"]),
+("Числительное (say)", ["Обозначает количество и порядок: neçə? nə qədər? neçənci?", "Определённое количество: beş, on iki, yüz", "Неопределённое количество: az, çox, xeyli, bir neçə", "Дробные: üçdə bir, yarım", "Порядковые: -ıncı, -inci, -uncu, -üncü (после гласной -ncı, -nci...)", "Счётные слова: nəfər, ədəd, baş, cüt", "После числительного существительное обычно в единственном числе: beş kitab"]),
+("Наречие (zərf)", ["Обозначает образ, время, место и меру действия", "Образа действия (necə? nə cür?): tez, yavaş, birdən", "Времени (haçan? nə vaxt?): dünən, indi, həmişə", "Места (hara? harada?): irəli, geri, aşağı, yuxarı", "Меры (nə qədər?): az, çox, xeyli", "Отличие: прилагательное относится к существительному (yaxşı şagird), наречие к глаголу (yaxşı oxuyur)"])]
+
+# İngilis dili: (AZ başlıq, RU başlıq, [(AZ izah, RU izah)])
+_EN_LESSONS = [
+("Noun (isim)", "Noun (существительное)", [
+ ("Common: city, dog; Proper: Baku, London (böyük hərflə)", "Нарицательные: city, dog; собственные: Baku, London (с большой буквы)"),
+ ("Cəm: book → books; box → boxes; city → cities; leaf → leaves", "Множественное число: book → books; box → boxes; city → cities; leaf → leaves"),
+ ("Qaydasız cəm: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, sheep → sheep", "Исключения: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, sheep → sheep"),
+ ("Sayılmayan: water, money, advice, information, news (a/an işlənmir)", "Неисчисляемые: water, money, advice, information, news (без a/an)"),
+ ("Yiyəlik: the boy's book; the boys' room; the children's toys", "Притяжательный падеж: the boy's book; the boys' room; the children's toys")]),
+("Pronoun (əvəzlik)", "Pronoun (местоимение)", [
+ ("Subyekt: I, you, he, she, it, we, they", "В роли подлежащего: I, you, he, she, it, we, they"),
+ ("Obyekt: me, you, him, her, it, us, them", "В роли дополнения: me, you, him, her, it, us, them"),
+ ("Yiyəlik (isimdən əvvəl): my, your, his, her, its, our, their", "Притяжательные перед существительным: my, your, his, her, its, our, their"),
+ ("Yiyəlik (tək işlənən): mine, yours, his, hers, ours, theirs", "Притяжательные без существительного: mine, yours, his, hers, ours, theirs"),
+ ("Qayıdış: myself, yourself, himself, herself, itself, ourselves, yourselves, themselves", "Возвратные: myself, yourself, himself, herself, itself, ourselves, yourselves, themselves"),
+ ("İşarə: this/these (yaxın), that/those (uzaq)", "Указательные: this/these (близко), that/those (далеко)"),
+ ("some: təsdiqdə; any: inkar və sualda (təklif və xahiş sualında some)", "some — в утверждениях; any — в отрицаниях и вопросах (в предложениях и просьбах some)"),
+ ("Nisbi: who (insan), which (əşya), that (hər ikisi), whose (kimin)", "Относительные: who (люди), which (предметы), that (и то и другое), whose (чей)")]),
+("Adjective (sifət)", "Adjective (прилагательное)", [
+ ("İsimdən əvvəl (a red car) və be felindən sonra (the car is red) gəlir; cəmdə dəyişmir", "Стоит перед существительным (a red car) или после be (the car is red); не изменяется по числам"),
+ ("Qısa: tall → taller → the tallest; big → bigger; happy → happier", "Короткие: tall → taller → the tallest; big → bigger; happy → happier"),
+ ("Uzun: beautiful → more beautiful → the most beautiful", "Длинные: beautiful → more beautiful → the most beautiful"),
+ ("Qaydasız: good–better–best; bad–worse–worst; far–farther/further–farthest/furthest", "Исключения: good–better–best; bad–worse–worst; far–farther/further–farthest/furthest"),
+ ("Bərabərlik: as tall as; fərq: taller than", "Равенство: as tall as; сравнение: taller than"),
+ ("-ed hissi (I am bored), -ing səbəbi (the film is boring) bildirir", "-ed — чувство (I am bored), -ing — его причина (the film is boring)"),
+ ("Sıra: opinion, size, age, shape, colour, origin, material", "Порядок: мнение, размер, возраст, форма, цвет, происхождение, материал")]),
+("Verb (feil)", "Verb (глагол)", [
+ ("Əsas formalar: V1, V2, V3, V-ing (go–went–gone–going)", "Основные формы: V1, V2, V3, V-ing (go–went–gone–going)"),
+ ("Köməkçi fellər: be, do, have", "Вспомогательные глаголы: be, do, have"),
+ ("Sual və inkar: Do you play? He doesn't play. Did they go?", "Вопрос и отрицание: Do you play? He doesn't play. Did they go?")]),
+("Adverb (zərf)", "Adverb (наречие)", [
+ ("Çox vaxt sifət + -ly: quick → quickly; happy → happily", "Часто прилагательное + -ly: quick → quickly; happy → happily"),
+ ("Qaydasız: good → well; fast → fast; hard → hard", "Исключения: good → well; fast → fast; hard → hard"),
+ ("Tezlik: always, usually, often, sometimes, never (əsas feldən əvvəl, be-dən sonra)", "Частотность: always, usually, often, sometimes, never (перед смысловым глаголом, после be)")]),
+]
+BANK["İngilis dili"] = [(az, [a for a, r in items]) for az, ru, items in _EN_LESSONS] + BANK["İngilis dili"]
+BANK_RU["İngilis dili"] = [(ru, [r for a, r in items]) for az, ru, items in _EN_LESSONS] + BANK_RU["İngilis dili"]
+
+# ---- Rus dili dərslərinin Azərbaycan dilinə tərcüməsi (AZ seçiləndə altında görünür) ----
+RU_AZ = {
+"Орфография": "Orfoqrafiya (düzgün yazılış)",
+"Части речи": "Nitq hissələri",
+"Падежи": "Hallar",
+"Глагол": "Feil",
+"Синтаксис": "Sintaksis",
+"Пунктуация": "Durğu işarələri",
+"Синтаксис и пунктуация": "Sintaksis və durğu işarələri",
+"Слышим [жы], [шы], а пишем ЖИ, ШИ: жизнь, шина": "[жы], [шы] eşidirik, amma ЖИ, ШИ yazırıq: жизнь (həyat), шина (təkər)",
+"ЧА, ЩА пиши с А; ЧУ, ЩУ пиши с У": "ЧА, ЩА hecaları А ilə, ЧУ, ЩУ hecaları У ilə yazılır",
+"Приставки на з/с: перед звонкими З (безвкусный), перед глухими С (бесполезный)": "з/с ilə bitən ön şəkilçilər: cingiltili samitdən əvvəl З (безвкусный – dadsız), kar samitdən əvvəl С (бесполезный – faydasız)",
+"ПРИ-: приближение, присоединение, неполное действие; ПРЕ-: «очень» или «пере-»": "ПРИ-: yaxınlaşma, birləşmə, yarımçıq hərəkət; ПРЕ-: «çox» və ya «пере-» (o tərəfə keçirmə, dəyişmə) mənası",
+"-тся (что делает?), -ться (что делать?)": "-тся (nə edir?), -ться (nə etmək?)",
+"НЕ с глаголами пишется раздельно (кроме слов, не употребляющихся без НЕ)": "НЕ (inkar) feillərdən ayrı yazılır (НЕ-siz işlənməyən sözlərdən başqa)",
+"Самостоятельные: существительное, прилагательное, числительное, местоимение, глагол, наречие": "Əsas nitq hissələri: isim, sifət, say, əvəzlik, feil, zərf",
+"Служебные: предлог, союз, частица": "Köməkçi nitq hissələri: ön qoşma, bağlayıcı, ədat",
+"Особая часть речи: междометие": "Ayrıca nitq hissəsi: nida",
+"Формы глагола: причастие (какой?), деепричастие (что делая? что сделав?)": "Feilin formaları: feili sifət (hansı?), feili bağlama (nə edərək? nə edib?)",
+"Именительный: кто? что?": "Adlıq hal: kim? nə?",
+"Родительный: кого? чего?": "Yiyəlik hal: kimin? nəyin?",
+"Дательный: кому? чему?": "Yönlük hal: kimə? nəyə?",
+"Винительный: кого? что?": "Təsirlik hal: kimi? nəyi?",
+"Творительный: кем? чем?": "Alət halı: kiminlə? nə ilə? (Azərbaycan dilində ayrıca belə hal yoxdur)",
+"Предложный: о ком? о чём?": "Ön qoşmalı hal: kim haqqında? nə haqqında? (Azərbaycan dilində ayrıca belə hal yoxdur)",
+"Вид: совершенный (что сделать?) и несовершенный (что делать?)": "Feilin tərzi: bitmiş (что сделать? – edib qurtarmaq) və bitməmiş (что делать? – etmək)",
+"Времена: прошедшее, настоящее, будущее": "Zamanlar: keçmiş, indiki, gələcək",
+"I спряжение: -ешь, -ет, -ем, -ете, -ут/-ют": "I təsrif şəkilçiləri: -ешь, -ет, -ем, -ете, -ут/-ют",
+"II спряжение: -ишь, -ит, -им, -ите, -ат/-ят": "II təsrif şəkilçiləri: -ишь, -ит, -им, -ите, -ат/-ят",
+"II спряжение: глаголы на -ить (кроме брить, стелить) и гнать, держать, дышать, слышать, видеть, ненавидеть, обидеть, терпеть, вертеть, зависеть, смотреть": "II təsrifə -ить ilə bitən feillər (брить – qırxmaq, стелить – sərmək istisnadır) və bunlar aiddir: гнать (qovmaq), держать (tutmaq), дышать (nəfəs almaq), слышать (eşitmək), видеть (görmək), ненавидеть (nifrət etmək), обидеть (incitmək), терпеть (dözmək), вертеть (fırlatmaq), зависеть (asılı olmaq), смотреть (baxmaq)",
+"Главные члены: подлежащее и сказуемое": "Cümlənin baş üzvləri: mübtəda və xəbər",
+"Второстепенные: дополнение, определение, обстоятельство": "İkinci dərəcəli üzvlər: tamamlıq, təyin, zərflik",
+"Сложные предложения: сложносочинённые, сложноподчинённые, бессоюзные": "Mürəkkəb cümlələr: tabesiz, tabeli, bağlayıcısız",
+"Запятая ставится перед союзами а, но": "а, но (amma, lakin) bağlayıcılarından əvvəl vergül qoyulur",
+"Деепричастный оборот выделяется запятыми": "Feili bağlama tərkibi vergüllə ayrılır",
+"Звуки [жы], [шы]": "[жы], [шы] səsləri",
+"пишем ЖИ, ШИ: жизнь, шина": "ЖИ, ШИ yazırıq: жизнь (həyat), шина (təkər)",
+"Ча — ща": "ча, ща hecaları",
+"пиши с буквой А": "А hərfi ilə yaz",
+"Чу — щу": "чу, щу hecaları",
+"пиши с буквой У": "У hərfi ilə yaz",
+"что делает? → -тся; что делать? → -ться": "nə edir? → -тся; nə etmək? → -ться",
+}
+
+
+@app.context_processor
+def inject_ru_az():
+    return dict(az_tr=lambda x: RU_AZ.get(x, "") if cur_lang() == "AZ" else "")
+
 BANK_PAGE = """<!doctype html><html lang="{{ lang|lower }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EXAMORA | {{ t('formula_bank') }}</title></head><body>""" + STYLE + """
 <div class="wrap"><div class="nav"><a href="/">{{ t('back_home') }}</a><div>""" + LANGLINKS + """</div></div>
 <h1 style="margin-top:28px">{{ t('formula_bank') }}</h1>
 <input id="q" type="search" placeholder="🔎 {{ {'RU':'Поиск','EN':'Search'}.get(lang,'Axtar: faiz, feil, passive') }}" style="width:100%;margin-bottom:16px">
 <div class="row" style="margin-bottom:20px">{% for s in bank %}<a class="btn" href="#s{{ loop.index }}">{{ lab(s) }}</a>{% endfor %}</div>
 {% for s, groups in bank.items() %}<section id="s{{ loop.index }}"><h2>{{ lab(s) }}</h2>
-{% for title, items in groups %}<details class="card" style="padding:16px 20px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:600">{{ title }}</summary><ul>{% for x in items %}<li>{{ x }}</li>{% endfor %}</ul></details>{% endfor %}</section>{% endfor %}
+{% for title, items in groups %}<details class="card" style="padding:16px 20px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:600">{{ title }}{% if az_tr(title) %}<div class=muted style="font-size:.9em">{{ az_tr(title) }}</div>{% endif %}</summary><ul>{% for x in items %}<li>{{ x }}{% if az_tr(x) %}<div class=muted style="font-size:.9em">{{ az_tr(x) }}</div>{% endif %}</li>{% endfor %}</ul></details>{% endfor %}</section>{% endfor %}
 </div><script>
 document.getElementById("q").oninput=function(){var v=this.value.toLocaleLowerCase("az");document.querySelectorAll("details").forEach(function(d){var hit=d.textContent.toLocaleLowerCase("az").indexOf(v)>-1;d.hidden=!hit;d.open=!!v&&hit})};
 </script></body></html>"""
@@ -958,7 +1134,7 @@ document.getElementById("q").oninput=function(){var v=this.value.toLocaleLowerCa
 
 @app.route("/formulas")
 def formula_bank():
-    return render_template_string(BANK_PAGE, bank=BANK)
+    return render_template_string(BANK_PAGE, bank=BANK_RU if cur_lang() == "RU" else BANK)
 
 
 @app.route("/")
@@ -1459,7 +1635,7 @@ def generate_quiz():
 
     prompt = f"""
 Sən EXAMORA test generatorusan.
-Aşağıdakı dərslik mətninə əsasən {AI_LANG[cur_lang()]} dilində
+Aşağıdakı dərslik mətninə əsasən {'rus' if subject == 'Rus dili' else AI_LANG[cur_lang()]} dilində
 dəqiq 10 yeni test sualı hazırla.
 
 Hər sualda:
@@ -1607,7 +1783,7 @@ AUTH_PAGE = """<!doctype html>
 <label>{{ t('password') }}<br><input type="password" name="password" minlength="{{ 6 if mode == 'register' else 1 }}" required style="width:100%"
  autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}"></label>
 {% if mode == 'register' %}<p class="muted">{{ t('password_hint') }}</p>
-<p class="muted">Qeydiyyatdan keçməklə Examora xəbərlərini e-poçtla almağa razılaşırsan. İstənilən vaxt imtina edə bilərsən.</p>{% endif %}
+<p class="muted">{% if lang=='RU' %}Регистрируясь, ты соглашаешься получать новости Examora по электронной почте. Отписаться можно в любое время.{% elif lang=='EN' %}By registering, you agree to receive Examora news by email. You can unsubscribe at any time.{% else %}Qeydiyyatdan keçməklə Examora xəbərlərini e-poçtla almağa razılaşırsan. İstənilən vaxt imtina edə bilərsən.{% endif %}</p>{% endif %}
 <button type="submit" style="width:100%;margin-top:8px">{{ title }}</button>
 </form>
 <p class="muted" style="margin:16px 0 0">
@@ -2612,7 +2788,7 @@ Vəzifən: {where} olan sualları tapıb hər birinin hansı imtahanlarda və ha
 - "Qəbul imtahanı" (blok imtahanları)
 
 Cavabı YALNIZ bu JSON formatında ver, başqa heç nə yazma:
-{{"questions":[{{"text":"sualın tam mətni, olduğu kimi","subject":"Riyaziyyat | Azərbaycan dili | İngilis dili | boş sətir","topic":"mövzu","appearances":[{{"exam":"11-ci sinif buraxılış","year":2019,"kind":"exact | similar | level","confidence":"high | medium | low"}}],"reason":"{AI_LANG[cur_lang()]} dilində 1-2 cümlə: bu nəticəyə niyə gəldin"}}]}}
+{{"questions":[{{"text":"sualın tam mətni, olduğu kimi","subject":"Riyaziyyat | Azərbaycan dili | İngilis dili | Rus dili | boş sətir","topic":"mövzu","appearances":[{{"exam":"11-ci sinif buraxılış","year":2019,"kind":"exact | similar | level","confidence":"high | medium | low"}}],"reason":"{AI_LANG[cur_lang()]} dilində 1-2 cümlə: bu nəticəyə niyə gəldin"}}]}}
 
 Qaydalar:
 - Ən çox {SOURCE_MAX_Q} sual qaytar; sual tapılmırsa və ya şəkil oxunmursa "questions" boş siyahı olsun. Sual uydurma.
