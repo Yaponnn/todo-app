@@ -1177,6 +1177,35 @@ def home():
     )
 
 
+@app.route("/sitemap.xml")
+def sitemap():
+    """Google üçün yalnız ictimai və indekslənməyə uyğun səhifələrin sitemap-ı."""
+    from flask import Response
+    from xml.sax.saxutils import escape
+
+    base = "https://examora.courses"
+    paths = [
+        "/",
+        "/formulas",
+        "/quiz",
+        "/arxiv",
+    ]
+    # Mövcud fənn səhifələri SUBJECT_SLUGS xəritəsindən avtomatik götürülür.
+    paths.extend(f"/fenn/{slug}" for slug in SUBJECT_SLUGS.values())
+
+    urls = "\n".join(
+        "  <url><loc>{}</loc></url>".format(escape(base + path))
+        for path in paths
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{urls}\n"
+        "</urlset>"
+    )
+    return Response(xml, mimetype="application/xml")
+
+
 UPLOAD_LIMIT = 10 * 1024 * 1024  # Cloudinary pulsuz planı: fayl başına 10 MB
 
 
